@@ -1,0 +1,17 @@
+/* css per le card delle mostre*/
+.btn-dark{
+    background-color: black;
+    color: white;
+}
+
+.card-exibition-image{
+    height: 200px;
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 20px;
+    color: white;
+    border-radius: 7px 7px 0px 0px;
+}
