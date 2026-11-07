@@ -1,0 +1,30 @@
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-dark mb-3">
+                <div class="card-header bg-dark text-white text-center">Accedi al tuo account</div>
+                <div class="card-body">
+                    <div class="card-text">
+                    <div id="login-alert"></div>
+                    <form id="loginForm">
+                        <div class="mb-3">
+                            <label for="loginEmail" class="form-label">E-mail: </label>
+                            <input type="email" class="form-control" id="loginEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="loginPassword" class="form-label">Password: </label>
+                            <input type="password" class="form-control" id="loginPassword" required>
+                        </div>
+                        <div class="mb-3">
+                            <button type="submit" class="btn btn-dark w-100 py-2">Accedi</button>
+                        </div>
+                    </form>
+                    <div class="text-center">
+                        <small>Non hai un account? <a href="#" onclick="caricaPagina('register')">Registrati</a></small>
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

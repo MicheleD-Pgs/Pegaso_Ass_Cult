@@ -96,6 +96,7 @@ static async registrazione(req, res){
         res.status(500).json({error: 'Ops qualcosa è andato storto!'});
     }
 }
+
 }
 
 //--- ROUTES

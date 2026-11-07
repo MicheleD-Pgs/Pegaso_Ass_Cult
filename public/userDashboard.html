@@ -1,0 +1,51 @@
+<div class="container mt-3">
+    <h2>Dashboard</h2>
+    <div class="row">
+        <div class="col-md-5 mb-4">
+            <div class="card shadow-sm mb-3 border-0">
+                <div class="card-header bg-black text-white">Aggiorna i tuoi dati personali</div>
+                <div class="card-body">
+                    <form id="nomeCognomeUpdateForm">
+                        <div class="mb-3">
+                            <label for="nomeCognomeUpdate" class="form-label">Nome e Cognome</label>
+                            <input type="text" class="form-control" id="nomeCognomeUpdate" required>
+                        </div>
+                        <button type="submit" class="btn btn-dark">Aggiorna</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-3 border-0">
+                <div class="card-header bg-black text-white">Aggiorna la tua password</div>
+                <div class="card-body">
+                    <form id="passwordUpdateForm">
+                        <div class="mb-3">
+                            <label for="oldPasswordUpdate" class="form-label">Inserisci la tua password attuale</label>
+                            <input type="password" class="form-control" id="oldPasswordUpdate" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newPasswordUpdate" class="form-label">Inserisci la tua nuova password</label>
+                            <input type="password" class="form-control" id="newPasswordUpdate" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newPasswordUpdate2" class="form-label">Conferma la tua nuova password</label>
+                            <input type="password" class="form-control" id="newPasswordUpdate2" required>
+                        </div>
+                        <button type="submit" class="btn btn-dark">Aggiorna</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-5 mb-4">
+            <div class="card shadow-sm mb-3 border-0">
+                <div class="card-header bg-black text-white">Le tue pronotazioni</div>
+                <div class="card-body">
+                    <div id="elencoPrenotazioni" class="text-center mt-4">
+                        <p>Non hai nessuna prenotazione</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

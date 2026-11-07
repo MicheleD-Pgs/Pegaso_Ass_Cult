@@ -44,6 +44,8 @@
                         </ul>
                     </li>
                 </ul>
+                <ul class="navbar-nav d-flex flex-row gap-3" id="menuUtente">                    
+                </ul>
             </div>
         </div>
     </nav>
@@ -85,101 +87,10 @@
         </ul>
         <p class="text-center text-body-secondary">© 2025 Company, Inc</p>
     </footer>
+
+    <script src="js/app.js"></script>
 </body>
 
-<script>
-    const appContainer = document.getElementById('app');
 
-    //funzione per il caricamento delle varie 'Pagine'
-    //L'idea è di aggiungere delle viste parziali all'internodel DOM, per evitare caricamenti delle pagine 
-    // e alleggerire il carico del server dalla navigazione dell'utente 
-    async function caricaPagina(pagina) {
-        if(pagina==='home'){
-            caricaMostre();
-            return;
-        }    
-        
-        try{
-            const response=await fetch(`${pagina}.html`);
-            if (!response.ok) {
-                throw new Error("Pagina non trovata");
-            }
-            appContainer.innerHTML=await response.text();
-            if(pagina==='register'){
-                document.getElementById("registerForm").addEventListener('submit', gestisciRegistrazione);
-            }
-        } catch(error){
-            console.error("Errore: ", error);
-            appContainer.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Errore nel caricamento.</div>`;
-        }
-    }
-
-    async function caricaMostre() {
-        try {
-            const response = await fetch('/api/mostre');
-            if (!response.ok) {
-                throw new Error("Errore di rete");
-            }
-            const mostre = await response.json();
-            let htmlCardSection = `<h2 class="text-center m-4">Mostre da esplorare</h2><div class="row g-4">`;
-            mostre.forEach(mostra => {
-                const dataInizio = new Date(mostra.data_inizio).toLocaleDateString('it-IT');
-                const dataFine = new Date(mostra.data_fine).toLocaleDateString('it-IT');
-                htmlCardSection +=
-                    `<div class="col-md-6 col-lg-4">
-            <div class="card shadow bg-body-tertiary rounded" style="width: 18rem;">
-                <div class="card-exibition-image" style="background-image: linear-gradient(to top, rgba(0,0,0,0.85), transparent), url('images/${mostra.immagine_url}');">
-                    <h3>${mostra.titolo}</h3>                
-                </div>            
-                <div class="card-body">                
-                    <p class="card-text">${mostra.descrizione}</p>
-                    <p>Data inizio: ${dataInizio}</p>
-                    <p>Data fine: ${dataFine}</p>
-                    <div class="text-center">
-                        <button type="button" class="btn btn-dark">Prenota ora</button>
-                    </div>
-                </div>
-            </div></div>`;
-            });
-            htmlCardSection += `</div>`;
-            appContainer.innerHTML = htmlCardSection;
-        } catch (error) {
-            console.error("Errore nel caricamento delle mostre:", error);
-            appContainer.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Impossibile caricare le mostre in questo momento.</div>`;
-        }
-    }
-
-    //Funzione per la gestione della registrazione degli utenti
-    async function gestisciRegistrazione(event) {
-        //blocco il comportamento di default del pulsante di submit per utilizzare la logica della funzione
-        event.preventDefault();
-        //recupero quindi i dati in input dell'utente
-        const nome=document.getElementById("registerName").value;
-        const email=document.getElementById("registerEmail").value;
-        const password=document.getElementById("registerPassword").value;
-        const alert=document.getElementById("register-alert");
-
-        try{
-            // richiamo il metodo registrazione del controller utenti inviando i dati del form
-            const response =await fetch('/api/register',{
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({nome,email,password})
-            });
-            const data= await response.json();
-            //a seconda dell'esito ricevuto avviso l'utente con un alert
-            if(response.ok){
-                alert.innerHTML=`<div class="alert alert-success">${data.messaggio}</div>`;
-                document.getElementById("registerForm").reset();
-            }else{
-                alert.innerHTML=`<div class="alert alert-danger">${data.error}</div>`;
-            }
-        }catch (error){
-            alert.innerHTML=`<div class="alert alert-danger">Errore di connessione</div>`;
-        }
-    }
-
-    document.addEventListener('DOMContentLoaded', caricaMostre);
-</script>
 
 </html>
