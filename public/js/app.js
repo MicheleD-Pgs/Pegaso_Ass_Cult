@@ -21,13 +21,15 @@ async function caricaPagina(pagina) {
         if (pagina === 'login') {
             document.getElementById("loginForm").addEventListener('submit', gestisciLogin);
         }
-        if (pagina === 'dashboard') {
+        if (pagina === 'userDashboard') {
             //nel caricamento della dashboard carico nell'input text del nome/cognome carico già l'attuale nome/cognome usato nella registrazione che ho salvato nella local storage
             const datiUtente=localStorage.getItem('utenteMuseo');
             if(datiUtente){
                 const utente=JSON.parse(datiUtente);
                 document.getElementById('nomeCognomeUpdate').value=utente.nome;
-                
+                //aggiungo i listener per i form di aggiornamento nome e password
+                document.getElementById('passwordUpdateForm').addEventListener('submit', aggiornaPassword);
+                document.getElementById('nomeCognomeUpdateForm').addEventListener('submit', aggiornaNome);
             }else{
                 //istruzione inserita per evitare che si forzi l'apertura della dashboard se non si è loggati
                 caricaPagina('home');
@@ -159,7 +161,7 @@ function aggiornaBarraNavigazione() {
             <li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                             aria-expanded="false">Ciao, ${datiUtente.nome}</a>
                             <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="#" onclick="caricaPagina('dashboard')">Dashboard</a></li>`;
+                            <li><a class="dropdown-item" href="#" onclick="caricaPagina('userDashboard')">Dashboard</a></li>`;
         //se l'utente è anche un admin dò la possibilità di accedere alla dashboard di gestione del museo
         if(datiUtente.ruolo==='admin'){
             codiceMenu+=`<li><a class="dropdown-item" href="#" onclick="caricaPagina('dashboardAdmin')">Dashboard museo</a></li>`;
@@ -179,6 +181,86 @@ function effettuaLogout() {
     localStorage.removeItem('utenteMuseo');
     aggiornaBarraNavigazione();
     caricaPagina('home');
+}
+
+//funzione per l'aggiornamento della password utente nella dashboard
+async function aggiornaPassword(event) {
+    event.preventDefault();
+    const passwordInUso=document.getElementById('oldPasswordUpdate').value;
+    const nuovaPassword=document.getElementById('newPasswordUpdate').value;
+    const nuovaPassword2=document.getElementById('newPasswordUpdate2').value;
+    const alertMessage=document.getElementById('newPassword2Alert');
+    const dashboardAlert=document.getElementById('dashboardAlert');
+    //cancello eventuali messaggi precedenti
+    alertMessage.innerHTML="";
+    //controllo se effettivamente l'utente ha inserito la stessa password in entrambi i campi con la nuova password
+    if(nuovaPassword!==nuovaPassword2){
+        alertMessage.innerHTML="Le nuova password e la conferma devono coincidere";
+        return;
+    }
+    //controllo che la password vecchia non sia uguale a quella nuova
+    if(nuovaPassword===passwordInUso){
+        alertMessage.innerHTML="La nuova password deve essere diversa da quella in uso";
+        return;
+    }
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+    //se tutto va bene invio i dati al controller per l'aggiornamento in db
+    try{
+        const response=await fetch('api/utenti/updatepassword', {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                id: datiUtente.id,
+                passwordInUso,
+                nuovaPassword
+            })
+        });
+        const dati=await response.json();
+        if(response.ok){
+            dashboardAlert.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
+            document.getElementById('passwordUpdateForm').reset();
+        }else{
+            dashboardAlert.innerHTML=`<div class="alert alert-danger">${dati.error}</div>`;
+        }
+    }catch(error){
+        dashboardAlert.innerHTML=`<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+    }
+}
+
+//funzione per l'aggiornamento di nome e cognome dell'utente nella dashboard
+//funzione simile a quella di aggiornamento della password con la differenza che c'è solo il controllo che il dato inserito sia diverso da quello attuale
+async function aggiornaNome(event){
+    event.preventDefault();
+    const nome=document.getElementById('nomeCognomeUpdate').value.trim();
+    const dashboardAlert=document.getElementById('dashboardAlert');
+    const datiUtente = JSON.parse(localStorage.getItem('utenteMuseo'));
+    if(nome===datiUtente.nome){
+        dashboardAlert.innerHTML=`<div class="alert alert-warning">Il nome inserito è uguale a quello salvato</div>`;
+        return;
+    }    
+    try {
+        const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+        const response=await fetch('api/utenti/updateName', {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                id: datiUtente.id,
+                nome
+            })
+        });
+        const dati=await response.json();
+        if(response.ok){
+            dashboardAlert.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
+            datiUtente.nome=nome;
+            localStorage.setItem('utenteMuseo', JSON.stringify(datiUtente));
+            aggiornaBarraNavigazione();
+            document.getElementById('nomeCognomeUpdateForm').reset();
+        }else{
+            dashboardAlert.innerHTML=`<div class="alert alert-danger">${dati.error}</div>`;
+        }
+    } catch (error) {
+        dashboardAlert.innerHTML=`<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+    }
 }
 
 //controllo della barra di navigazione ogni volta che il sito viene visitato
