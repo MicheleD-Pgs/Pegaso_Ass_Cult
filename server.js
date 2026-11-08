@@ -81,6 +81,9 @@ static async registrazione(req, res){
     if(!nome || !email || !password){
         return res.status(400).json({error: 'Compila tutti i campi!'});
     }
+    if(password.length<8){
+        return res.status(400).json({error: 'La password deve contenere almeno 8 caratteri'});
+    }
     try{
         //genero la versione criptata della password e procedo ad inserire i dati nel db controllando contestualmente che la e-mail non sia già presente nel db
         //se già presente blocco la registrazione dell'utente
@@ -95,8 +98,66 @@ static async registrazione(req, res){
         console.error('Errore in fase di registrazione:', error);
         res.status(500).json({error: 'Ops qualcosa è andato storto!'});
     }
+
+//metodo per l'aggiornamento della password
+static async aggiornaPassword(req, res){    
+    const {id,passwordInUso,nuovaPassword}=req.body;
+    //faccio un nuovo controllo sui dati inviati in caso si sia verificato qualche problema nel passaggio dei dati da client a server
+    //quindi controllo che tutti i campi siano stati compilati
+    if(!id || !passwordInUso || !nuovaPassword){
+        return res.status(400).json({error:'Compilare tutti i campi'});
+    }
+    //controllo che la password sia di 8 carcatteri minimo
+    if(nuovaPassword.length<8){
+        return res.status(400).json({error:'La password deve contenere almeno 8 caratteri'});
+    }
+    //procedo quindi all'aggiornamento della password utente
+    try{
+        //recupero l'utente dal db
+        const [user]=await db.query('SELECT password_hash FROM utenti WHERE id=?',[id]);
+        if(user.length===0){
+            return res.status(404).json({error:'Utente non trovato'});
+        }
+        //quindi verifico che la password in uso inserita sia quella corretta
+        var checkPassword=await bcrypt.compare(passwordInUso, user[0].password_hash);
+         if(!checkPassword){
+            return res.status(401).json({error:'La password attualmente in uso inserita non è corretta'});
+        }
+        //controllo che la password inserita sia diversa da quella vecchia
+        checkPassword=await bcrypt.compare(nuovaPassword, user[0].password_hash);
+         if(checkPassword){
+            return res.status(400).json({error:'La nuova password non può coincidere con quella attualmente in uso'});
+        }
+        //se tutti i controlli sono andati a buon fine posso aggiornare la password dell'utente
+        const nuovaPasswordHash=await bcrypt.hash(nuovaPassword, 10);
+        await db.query('UPDATE utenti SET password_hash=? WHERE id=?',[nuovaPasswordHash, id]);
+        res.json({messaggio:'Password aggiornata con successo'});
+    }catch(error){
+        console.error('Errore in fase di aggiornamento password:', error);
+        res.status(500).json({error: 'Ops qualcosa è andato storto!'});
+    }
 }
 
+static async aggiornaNome(req,res){
+    const{id,nome}=req.body;
+    //faccio un controllo che i dati siano stati compilati
+    if(!id || !nome){
+        return res.status(400).json({error:'Compilare tutti i campi'});
+    }
+    try{
+        //recupero l'utente dal db
+        const [user]=await db.query('SELECT password_hash FROM utenti WHERE id=?',[id]);
+        if(user.length===0){
+            return res.status(404).json({error:'Utente non trovato'});
+        }        
+        //aggiorno il nome e cognome utente        
+        await db.query('UPDATE utenti SET nome=? WHERE id=?',[nome, id]);
+        res.json({messaggio:'Nome e cognome aggiornati con successo'});
+    }catch(error){
+        console.error('Errore in fase di aggiornamento nome:', error);
+        res.status(500).json({error: 'Ops qualcosa è andato storto!'});
+    }
+}
 }
 
 //--- ROUTES
@@ -109,6 +170,8 @@ app.get('/api/status', (req,res)=>{
 app.get('/api/mostre', MostreController.getMostre);
 app.post('/api/login', UtentiController.login);
 app.post('/api/register', UtentiController.registrazione);
+app.put('/api/utenti/updatepassword', UtentiController.aggiornaPassword);
+app.put('/api/utenti/updateName', UtentiController.aggiornaNome);
 
 
 //avvio il server
