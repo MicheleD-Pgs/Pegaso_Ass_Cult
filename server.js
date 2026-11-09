@@ -98,6 +98,7 @@ static async registrazione(req, res){
         console.error('Errore in fase di registrazione:', error);
         res.status(500).json({error: 'Ops qualcosa è andato storto!'});
     }
+}
 
 //metodo per l'aggiornamento della password
 static async aggiornaPassword(req, res){    
@@ -137,7 +138,7 @@ static async aggiornaPassword(req, res){
         res.status(500).json({error: 'Ops qualcosa è andato storto!'});
     }
 }
-
+// metodo per l'aggiornamento del nome/cognome utente
 static async aggiornaNome(req,res){
     const{id,nome}=req.body;
     //faccio un controllo che i dati siano stati compilati
@@ -158,6 +159,16 @@ static async aggiornaNome(req,res){
         res.status(500).json({error: 'Ops qualcosa è andato storto!'});
     }
 }
+//metodo utilizzato per recuperare l'elenco degli utenti per la gestione nel backend admin
+static async recuperaUtenti(req,res){
+    try {
+        const [users]=await db.query('SELECT id,nome,email,ruolo FROM utenti ORDER BY nome ASC');
+        res.json(users);
+    } catch (error) {
+        console.error('Errore nel recupero degli utenti:', error);
+        res.status(500).json({error: 'Ops qualcosa è andato storto!'});
+    }
+}
 }
 
 //--- ROUTES
@@ -172,6 +183,7 @@ app.post('/api/login', UtentiController.login);
 app.post('/api/register', UtentiController.registrazione);
 app.put('/api/utenti/updatepassword', UtentiController.aggiornaPassword);
 app.put('/api/utenti/updateName', UtentiController.aggiornaNome);
+app.get('/api/utenti/utentiAdminDash', UtentiController.recuperaUtenti);
 
 
 //avvio il server

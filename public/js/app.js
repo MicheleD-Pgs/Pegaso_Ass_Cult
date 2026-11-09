@@ -263,6 +263,33 @@ async function aggiornaNome(event){
     }
 }
 
+async function caricaUtentiSelectDashboardAdmin() {
+    try {
+        new TomSelect("#usersListAdminDash", {
+                        create: false,
+                        sortField: {
+                            field: "text",
+                            direction: "asc"
+                        }
+                    });
+        const response=await fetch('/api/utenti/utentiAdminDash');
+        if(!response.ok){
+            throw new Error("Impossible caricare gli utenti in questo momento");
+        }             
+        const users=await response.json();
+        const selectUsers=document.getElementById('usersListAdminDash');
+        users.forEach(user=>{
+            const option=document.createElement('option');
+            option.value=`${user.nome} - ${user.email}`;
+            selectUsers.appendChild(option);
+        })
+    } catch (error) {
+        const alertDashAdmin=document.getElementById('dashboardAdminAlert');
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Impossibile caricare gli utenti in questo momento.</div>`;
+    }
+    
+}
+
 //controllo della barra di navigazione ogni volta che il sito viene visitato
 document.addEventListener('DOMContentLoaded', () => {
     aggiornaBarraNavigazione();
