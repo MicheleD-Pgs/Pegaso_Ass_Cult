@@ -26,7 +26,7 @@ async function caricaPagina(pagina) {
             const datiUtente=localStorage.getItem('utenteMuseo');
             if(datiUtente){
                 const utente=JSON.parse(datiUtente);
-                document.getElementById('nomeCognomeUpdate').value=utente.nome;
+                document.getElementById('nomeCognomeUpdate').value=datiUtente.nome;
                 //aggiungo i listener per i form di aggiornamento nome e password
                 document.getElementById('passwordUpdateForm').addEventListener('submit', aggiornaPassword);
                 document.getElementById('nomeCognomeUpdateForm').addEventListener('submit', aggiornaNome);
@@ -34,6 +34,9 @@ async function caricaPagina(pagina) {
                 //istruzione inserita per evitare che si forzi l'apertura della dashboard se non si è loggati
                 caricaPagina('home');
             }
+        }
+        if (pagina === 'dashboardAdmin') {
+            caricaUtentiSelectDashboardAdmin();
         }
     } catch (error) {
         console.error("Errore: ", error);
@@ -264,7 +267,22 @@ async function aggiornaNome(event){
 }
 
 async function caricaUtentiSelectDashboardAdmin() {
-    try {
+    try {        
+        const response=await fetch('/api/utenti/utentiAdminDash');
+        if(!response.ok){
+            throw new Error("Impossible caricare gli utenti in questo momento");
+        }             
+        const users=await response.json();
+        const selectUsers=document.getElementById('usersListAdminDash');
+        const datiUtente=localStorage.getItem('utenteMuseo');
+        users.forEach(user=>{
+            if(user.id!==datiUtente.id){
+                const option=document.createElement('option');
+                option.value=`${user.id}`;
+                option.textContent = `${user.nome} - ${user.email}`;
+                selectUsers.appendChild(option);
+            }
+        });
         new TomSelect("#usersListAdminDash", {
                         create: false,
                         sortField: {
@@ -272,17 +290,7 @@ async function caricaUtentiSelectDashboardAdmin() {
                             direction: "asc"
                         }
                     });
-        const response=await fetch('/api/utenti/utentiAdminDash');
-        if(!response.ok){
-            throw new Error("Impossible caricare gli utenti in questo momento");
-        }             
-        const users=await response.json();
-        const selectUsers=document.getElementById('usersListAdminDash');
-        users.forEach(user=>{
-            const option=document.createElement('option');
-            option.value=`${user.nome} - ${user.email}`;
-            selectUsers.appendChild(option);
-        })
+
     } catch (error) {
         const alertDashAdmin=document.getElementById('dashboardAdminAlert');
         alertDashAdmin.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Impossibile caricare gli utenti in questo momento.</div>`;

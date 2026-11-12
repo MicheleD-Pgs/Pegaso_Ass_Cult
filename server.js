@@ -162,10 +162,21 @@ static async aggiornaNome(req,res){
 //metodo utilizzato per recuperare l'elenco degli utenti per la gestione nel backend admin
 static async recuperaUtenti(req,res){
     try {
-        const [users]=await db.query('SELECT id,nome,email,ruolo FROM utenti ORDER BY nome ASC');
+        const [users]=await db.query('SELECT id,nome,email FROM utenti ORDER BY nome ASC');
         res.json(users);
     } catch (error) {
         console.error('Errore nel recupero degli utenti:', error);
+        res.status(500).json({error: 'Ops qualcosa è andato storto!'});
+    }
+}
+
+//metodo utilizzato per recuperare le info riguardati un particolare utente per permettere la gestione del tipo di ruolo da parte di un admin
+static async recuperaInfoUtenteSelectAdmin(req,res){
+    try {
+        const [user]=await db.query('SELECT id,nome,email,ruolo FROM utenti WHERE id=?',[id]);//TODO finisci
+        res.json(users);
+    } catch (error) {
+        console.error('Errore nel recupero del dettaglio utente:', error);
         res.status(500).json({error: 'Ops qualcosa è andato storto!'});
     }
 }
