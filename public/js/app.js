@@ -26,7 +26,7 @@ async function caricaPagina(pagina) {
             const datiUtente=localStorage.getItem('utenteMuseo');
             if(datiUtente){
                 const utente=JSON.parse(datiUtente);
-                document.getElementById('nomeCognomeUpdate').value=datiUtente.nome;
+                document.getElementById('nomeCognomeUpdate').value=utente.nome;
                 //aggiungo i listener per i form di aggiornamento nome e password
                 document.getElementById('passwordUpdateForm').addEventListener('submit', aggiornaPassword);
                 document.getElementById('nomeCognomeUpdateForm').addEventListener('submit', aggiornaNome);
@@ -231,7 +231,7 @@ async function aggiornaPassword(event) {
 }
 
 //funzione per l'aggiornamento di nome e cognome dell'utente nella dashboard
-//funzione simile a quella di aggiornamento della password con la differenza che c'è solo il controllo che il dato inserito sia diverso da quello attuale
+//è simile a quella di aggiornamento della password con la differenza che c'è solo il controllo che il dato inserito sia diverso da quello attuale
 async function aggiornaNome(event){
     event.preventDefault();
     const nome=document.getElementById('nomeCognomeUpdate').value.trim();
@@ -266,15 +266,21 @@ async function aggiornaNome(event){
     }
 }
 
+/*funzione per la gestionde del caricamento degli utenti nella select della dashboard admin
+per permettere agli admin di selezionare un utente e poi procedere al cambio ruolo (admin/visitatore)*/
 async function caricaUtentiSelectDashboardAdmin() {
-    try {        
+    try {   
+        //recupero i dati degli utenti     
         const response=await fetch('/api/utenti/utentiAdminDash');
         if(!response.ok){
             throw new Error("Impossible caricare gli utenti in questo momento");
-        }             
+        }                     
         const users=await response.json();
         const selectUsers=document.getElementById('usersListAdminDash');
-        const datiUtente=localStorage.getItem('utenteMuseo');
+        const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+        //recuperati i dati utente posso procedere all'inserimento degli utenti nella select
+        //gli unici dati non visualizzati sono quelli dell'utente loggato cosicchè non si possa agire sul proprio ruolo
+        //in questo modo ho sempre almeno un admin che possa gestire il tutto
         users.forEach(user=>{
             if(user.id!==datiUtente.id){
                 const option=document.createElement('option');
@@ -283,11 +289,20 @@ async function caricaUtentiSelectDashboardAdmin() {
                 selectUsers.appendChild(option);
             }
         });
+        //caricati i dati posso inizializzare la select utilizzando il componente esterno TomSelect
+        //aggiungendo l'onChange gestisco la selezione dell'utente, la visualizzazione dei dati e la possibilità di cambio ruolo
         new TomSelect("#usersListAdminDash", {
                         create: false,
                         sortField: {
                             field: "text",
                             direction: "asc"
+                        },
+                        onChange: function(userID){
+                            if(userID){
+                                mostraDettagliUtenteDashboardAdmin(userID);
+                            }else{
+                                document.getElementById('userDetailsAdminDash').classList.add('d-none');
+                            }
                         }
                     });
 
@@ -296,6 +311,60 @@ async function caricaUtentiSelectDashboardAdmin() {
         alertDashAdmin.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Impossibile caricare gli utenti in questo momento.</div>`;
     }
     
+}
+
+/*funzione utilizzata per visualizzare il dettaglio dell'utente selezionato dall'admin
+ */
+async function mostraDettagliUtenteDashboardAdmin(userID) {
+    const tabellaDettaglio=document.getElementById('userDetailsAdminDash');
+    const alertDashAdmin=document.getElementById('dashboardAdminAlert');
+    try {
+        //recupero i dati dell'utente selezionato
+        const response=await fetch(`/api/utenti/dettaglio/${userID}`);
+        if(!response.ok){
+            throw new Error('Errore recuper dettaglio utente');
+        }
+        const utente=await response.json();
+        //li inserisco nella tabella del dettaglio
+        document.getElementById('nameDetailsAdminDash').textContent=utente.nome;
+        document.getElementById('emailDetailsAdminDash').textContent=utente.email;
+        document.getElementById('roleDetailsAdminDash').textContent=utente.ruolo;
+        const cellaPulsanteAzione=document.getElementById('onUserActionAdminDash');
+        //a seconda del tipo di utente il pulsante che appare permette il cambio ruolo da visitatore ad admin e viceversa 
+        if(utente.ruolo==='visitatore'){
+            cellaPulsanteAzione.innerHTML = `<button class="btn btn-dark btn-sm w-100" onclick="cambiaRuoloUtente(${user.id}, 'admin')">Rendi admin</button>`
+        }else{
+            cellaPulsanteAzione.innerHTML = `<button class="btn btn-dark btn-sm w-100" onclick="cambiaRuoloUtente(${user.id}, 'visitatore')">Rendi visitatore</button>`
+        }
+        //la tabella del dettaglio è pronta per essere visualizzata quindi rimuovo la classe che la nasconde all'utente
+        tabellaDettaglio.classList.remove('d-none');
+    } catch (error) {
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger">Ops qualcosa è andato storto!</div>`;
+    }
+}
+
+async function cambiaRuoloUtente(userID, nuovoRuolo) {
+    const alertDashAdmin=document.getElementById('dashboardAdminAlert');
+    try {
+        const response=await fetch('api/utenti/updateRole', {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                id: userID,
+                nuovoRuolo
+            })
+        });
+        const dati=await response.json();
+        if(response.ok){
+            alertDashAdmin.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
+            //ricarico la tabella dettaglio dato che il ruolo utente è cambiato
+            mostraDettagliUtenteDashboardAdmin(userID);
+        }else{
+            alertDashAdmin.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
+        }
+    } catch (error) {
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+    }
 }
 
 //controllo della barra di navigazione ogni volta che il sito viene visitato

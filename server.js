@@ -172,11 +172,23 @@ static async recuperaUtenti(req,res){
 
 //metodo utilizzato per recuperare le info riguardati un particolare utente per permettere la gestione del tipo di ruolo da parte di un admin
 static async recuperaInfoUtenteSelectAdmin(req,res){
+    const {id}=req.params;
     try {
-        const [user]=await db.query('SELECT id,nome,email,ruolo FROM utenti WHERE id=?',[id]);//TODO finisci
-        res.json(users);
+        const [user]=await db.query('SELECT id,nome,email,ruolo FROM utenti WHERE id=?',[id]);
+        res.json(user[0]);
     } catch (error) {
         console.error('Errore nel recupero del dettaglio utente:', error);
+        res.status(500).json({error: 'Ops qualcosa è andato storto!'});
+    }
+}
+//metodo utilizzato per il cambio ruolo utente da admin a visitatore e viceversa
+static async aggiornaRuoloUtente(req, res){
+    const {id, nuovoRuolo}=req.body;
+    try {
+        await db.query('UPDATE utenti SET ruolo=? WHERE id=?', [nuovoRuolo, id]);
+        res.json({messaggio:`Ruolo utente aggiornato a ${nuovoRuolo}` });
+    } catch (error) {
+        console.error('Errore aggiornamento ruolo utente:', error);
         res.status(500).json({error: 'Ops qualcosa è andato storto!'});
     }
 }
@@ -195,7 +207,8 @@ app.post('/api/register', UtentiController.registrazione);
 app.put('/api/utenti/updatepassword', UtentiController.aggiornaPassword);
 app.put('/api/utenti/updateName', UtentiController.aggiornaNome);
 app.get('/api/utenti/utentiAdminDash', UtentiController.recuperaUtenti);
-
+app.get('/api/utenti/dettaglio/:id', UtentiController.recuperaInfoUtenteSelectAdmin);
+app.put('/api/utenti/updateRole', UtentiController.aggiornaRuoloUtente);
 
 //avvio il server
 app.listen(PORT, ()=>{
