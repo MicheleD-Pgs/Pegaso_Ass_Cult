@@ -1,3 +1,5 @@
+require('dotenv').config();
+const jwt=require('jsonwebtoken');
 const express=require('express');
 const cors=require('cors');
 const mysql=require('mysql2/promise');
@@ -5,7 +7,8 @@ const bcrypt =require('bcrypt');
 const path = require('path');
 
 const app=express();
-const PORT=3000;
+const PORT=process.env.PORT || 3000;
+const JWT_SECRET=process.env.JWT_SECRET;
 
 //Middleware
 app.use(cors());
@@ -14,14 +17,41 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 //Creazione di un pool di connessione al db in modo da gestire connessioni multiple
 const db=mysql.createPool({
-    host: 'localhost',
-    user: 'admin_museo',
-    password: 'passwordMuseoAdm1!',
-    database: 'museo_db',
+    host: process.env.DB_HOST,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0
 });
+
+//middleware utilizzato per controllare che l'utente che fa la richiesta si un utente loggato e non anonimo
+//questo perchè le API REST sono stateless e non mantengono quindi una memoria delle sessioni
+function verificaToken(req, res, next){
+    //leggo l'intestazione HTTP authorizathion che ha formato "Bearer token" e ne estraggo il token 
+    const authHeader=req.headers['authorization'];
+    const token=authHeader && authHeader.split(' ')[1];
+    if(!token){
+        return res.status(401).json({error: 'Accesso negato. Fai nuovamente il login'});
+    }
+    //verifico che il token non sia scaduto o se per caso è stato modificato ricalcolando la firma con la chiave segreta del server con jwt.verify
+    try {
+        req.utente=jwt.verify(token, JWT_SECRET);
+        next();
+    } catch (error) {
+        return res.status(403).json({ error: 'Sessione scaduta o toke non valido'});
+    }
+}
+
+//middleware utilizzato per controllare, dopo che siamo sicuri che l'utente è sttao validato che questo sia un admin
+//in questo modo evito che un qualsiasi utente loggato acceda alle aree riservate agli utenti admin
+function verificaAdmin(req, res, next){
+    if(req.utente.ruolo!=='admin'){
+        return res.status(403).json({ error: 'Non hai i permessi per accedere. Area riservata'});
+    }
+    next();
+}
 
 
 // Controller mostre
@@ -60,12 +90,14 @@ static async login(req, res){
         if(!controlloPassword){
             return res.status(401).json({error: 'Le credenziali inserite non sono valide. Verifica che i dati inseriti siano corretti'});
         }
-        //se tutto ok posso restituire i dati utente e quindi consentire il login
+        //se tutto ok posso restituire i dati utente e quindi consentire il login firmando il token con JWT_SECRET
+        const token=jwt.sign({id:users[0].id, ruolo:users[0].ruolo},JWT_SECRET,{expiresIn:'2h'});
         res.json({
             id: users[0].id,
             nome: users[0].nome,
             email: users[0].email,
             ruolo: users[0].ruolo,
+            token: token,
             messaggio: 'Login effettuato con successo'
         });      
         
@@ -102,7 +134,8 @@ static async registrazione(req, res){
 
 //metodo per l'aggiornamento della password
 static async aggiornaPassword(req, res){    
-    const {id,passwordInUso,nuovaPassword}=req.body;
+    const {passwordInUso,nuovaPassword}=req.body;
+    const id=req.utente.id;
     //faccio un nuovo controllo sui dati inviati in caso si sia verificato qualche problema nel passaggio dei dati da client a server
     //quindi controllo che tutti i campi siano stati compilati
     if(!id || !passwordInUso || !nuovaPassword){
@@ -140,7 +173,8 @@ static async aggiornaPassword(req, res){
 }
 // metodo per l'aggiornamento del nome/cognome utente
 static async aggiornaNome(req,res){
-    const{id,nome}=req.body;
+    const{nome}=req.body;
+    const id=req.utente.id;
     //faccio un controllo che i dati siano stati compilati
     if(!id || !nome){
         return res.status(400).json({error:'Compilare tutti i campi'});
@@ -200,15 +234,17 @@ static async aggiornaRuoloUtente(req, res){
 app.get('/api/status', (req,res)=>{
     res.send('Il server è funzionante');
 });
-
+//rotte pubbliche accessibili da chiunque non hanno bisogno di controllo del token
 app.get('/api/mostre', MostreController.getMostre);
 app.post('/api/login', UtentiController.login);
 app.post('/api/register', UtentiController.registrazione);
-app.put('/api/utenti/updatepassword', UtentiController.aggiornaPassword);
-app.put('/api/utenti/updateName', UtentiController.aggiornaNome);
-app.get('/api/utenti/utentiAdminDash', UtentiController.recuperaUtenti);
-app.get('/api/utenti/dettaglio/:id', UtentiController.recuperaInfoUtenteSelectAdmin);
-app.put('/api/utenti/updateRole', UtentiController.aggiornaRuoloUtente);
+//rotte protette accessibili solo da un utente che ha fatto il login
+app.put('/api/utenti/updatepassword',verificaToken, UtentiController.aggiornaPassword);
+app.put('/api/utenti/updateName',verificaToken, UtentiController.aggiornaNome);
+//rotte protette accessibili solo da un utente di tipo admin
+app.get('/api/utenti/utentiAdminDash', verificaToken, verificaAdmin, UtentiController.recuperaUtenti);
+app.get('/api/utenti/dettaglio/:id', verificaToken, verificaAdmin, UtentiController.recuperaInfoUtenteSelectAdmin);
+app.put('/api/utenti/updateRole', verificaToken, verificaAdmin, UtentiController.aggiornaRuoloUtente);
 
 //avvio il server
 app.listen(PORT, ()=>{

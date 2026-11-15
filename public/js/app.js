@@ -138,7 +138,8 @@ async function gestisciLogin(event) {
                 id: data.id,
                 nome: data.nome,
                 email: data.email,
-                ruolo: data.ruolo
+                ruolo: data.ruolo,
+                token: data.token
             };
             localStorage.setItem('utenteMuseo', JSON.stringify(utenteLoggato));
             aggiornaBarraNavigazione();
@@ -209,11 +210,10 @@ async function aggiornaPassword(event) {
     const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
     //se tutto va bene invio i dati al controller per l'aggiornamento in db
     try{
-        const response=await fetch('api/utenti/updatepassword', {
+        const response=await fetch('/api/utenti/updatepassword', {
             method: 'PUT',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-                id: datiUtente.id,
+            headers: {'Content-Type': 'application/json', 'Authorization': `Bearer ${datiUtente.token}`},
+            body: JSON.stringify({                
                 passwordInUso,
                 nuovaPassword
             })
@@ -243,13 +243,10 @@ async function aggiornaNome(event){
     }    
     try {
         const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
-        const response=await fetch('api/utenti/updateName', {
+        const response=await fetch('/api/utenti/updateName', {
             method: 'PUT',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-                id: datiUtente.id,
-                nome
-            })
+            headers: {'Content-Type': 'application/json', 'Authorization': `Bearer ${datiUtente.token}`},
+            body: JSON.stringify({nome})
         });
         const dati=await response.json();
         if(response.ok){
@@ -270,14 +267,15 @@ async function aggiornaNome(event){
 per permettere agli admin di selezionare un utente e poi procedere al cambio ruolo (admin/visitatore)*/
 async function caricaUtentiSelectDashboardAdmin() {
     try {   
-        //recupero i dati degli utenti     
-        const response=await fetch('/api/utenti/utentiAdminDash');
+        //recupero i dati degli utenti
+        const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+        const response=await fetch('/api/utenti/utentiAdminDash',{headers:{'Authorization':`Bearer ${datiUtente.token}`}});
         if(!response.ok){
             throw new Error("Impossible caricare gli utenti in questo momento");
         }                     
         const users=await response.json();
         const selectUsers=document.getElementById('usersListAdminDash');
-        const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+        
         //recuperati i dati utente posso procedere all'inserimento degli utenti nella select
         //gli unici dati non visualizzati sono quelli dell'utente loggato cosicchè non si possa agire sul proprio ruolo
         //in questo modo ho sempre almeno un admin che possa gestire il tutto
@@ -318,9 +316,10 @@ async function caricaUtentiSelectDashboardAdmin() {
 async function mostraDettagliUtenteDashboardAdmin(userID) {
     const tabellaDettaglio=document.getElementById('userDetailsAdminDash');
     const alertDashAdmin=document.getElementById('dashboardAdminAlert');
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
     try {
         //recupero i dati dell'utente selezionato
-        const response=await fetch(`/api/utenti/dettaglio/${userID}`);
+        const response=await fetch(`/api/utenti/dettaglio/${userID}`,{headers:{'Authorization':`Bearer ${datiUtente.token}`}});
         if(!response.ok){
             throw new Error('Errore recuper dettaglio utente');
         }
@@ -332,9 +331,9 @@ async function mostraDettagliUtenteDashboardAdmin(userID) {
         const cellaPulsanteAzione=document.getElementById('onUserActionAdminDash');
         //a seconda del tipo di utente il pulsante che appare permette il cambio ruolo da visitatore ad admin e viceversa 
         if(utente.ruolo==='visitatore'){
-            cellaPulsanteAzione.innerHTML = `<button class="btn btn-dark btn-sm w-100" onclick="cambiaRuoloUtente(${user.id}, 'admin')">Rendi admin</button>`
+            cellaPulsanteAzione.innerHTML = `<button class="btn btn-dark btn-sm w-100" onclick="cambiaRuoloUtente(${utente.id}, 'admin')">Rendi admin</button>`
         }else{
-            cellaPulsanteAzione.innerHTML = `<button class="btn btn-dark btn-sm w-100" onclick="cambiaRuoloUtente(${user.id}, 'visitatore')">Rendi visitatore</button>`
+            cellaPulsanteAzione.innerHTML = `<button class="btn btn-dark btn-sm w-100" onclick="cambiaRuoloUtente(${utente.id}, 'visitatore')">Rendi visitatore</button>`
         }
         //la tabella del dettaglio è pronta per essere visualizzata quindi rimuovo la classe che la nasconde all'utente
         tabellaDettaglio.classList.remove('d-none');
@@ -345,10 +344,11 @@ async function mostraDettagliUtenteDashboardAdmin(userID) {
 
 async function cambiaRuoloUtente(userID, nuovoRuolo) {
     const alertDashAdmin=document.getElementById('dashboardAdminAlert');
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
     try {
-        const response=await fetch('api/utenti/updateRole', {
+        const response=await fetch('/api/utenti/updateRole', {
             method: 'PUT',
-            headers: {'Content-Type': 'application/json'},
+            headers: {'Content-Type': 'application/json','Authorization':`Bearer ${datiUtente.token}`},
             body: JSON.stringify({
                 id: userID,
                 nuovoRuolo
@@ -372,5 +372,3 @@ document.addEventListener('DOMContentLoaded', () => {
     aggiornaBarraNavigazione();
     caricaPagina('home');
 });
-
-document.addEventListener('DOMContentLoaded', caricaMostre);
