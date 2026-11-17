@@ -21,6 +21,31 @@ CREATE TABLE utenti(
     ruolo ENUM('admin', 'visitatore') DEFAULT 'visitatore'
 );
 
+-- Tabella per i luoghi da visitare e le info per le pronotazioni
+CREATE TABLE esperienze(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    luogo VARCHAR(100) NOT NULL,
+    titolo VARCHAR(150) NOT NULL,
+    descrizione TEXT NOT NULL,
+    immagine_luogo VARCHAR(255) NOT NULL,
+    data_inizio DATE NOT NULL,
+    data_fine DATE NOT NULL,
+    posti_max_turno INT NOT NULL,
+    orari_ingresso VARCHAR(255) NOT NULL,
+    data_creazione TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Tabella per la crezione del catalogo
+CREATE TABLE elementi_catalogo(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    esperienze_id INT NOT NULL,
+    titolo VARCHAR(150) NOT NULL,
+    descrizione TEXT NOT NULL,
+    url_immagine VARCHAR(255) NOT NULL,
+    data_creazione TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (esperienze_id) REFERENCES esperienze(id) ON DELETE CASCADE
+);
+
 -- Tabella delle mostre ed eventi del museo
 CREATE TABLE mostre(
     id INT AUTO_INCREMENT PRIMARY KEY,

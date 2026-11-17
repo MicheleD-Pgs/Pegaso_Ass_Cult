@@ -1,5 +1,6 @@
 require('dotenv').config();
 const jwt=require('jsonwebtoken');
+const multer=require('multer');
 const express=require('express');
 const cors=require('cors');
 const mysql=require('mysql2/promise');
@@ -9,6 +10,25 @@ const path = require('path');
 const app=express();
 const PORT=process.env.PORT || 3000;
 const JWT_SECRET=process.env.JWT_SECRET;
+
+//configurazione dello storage per il salvataggio delle immagini
+const storage=multer.diskStorage({
+    destination: function(req, file, cb){
+        //qui imposto il salvataggio delle immagini nella cartella public/images
+        cb(null, path.join(__dirname, 'public/images'));
+    },
+    filename: function(req, file, cb){
+        /*dato che verranno caricate più immagini per evitare che vengano caricate 2 immagini con lo 
+        stesso nome, creo un suffisso per il nome del file univoco utilizzando la data di caricamento
+        con un numero generato casualmente dalla funzione Math.random
+        Così evito che se due utenti carichino un file nello stesso momento si generino 2 file con stesso nome*/
+        const suffisso=Date.now() + Math.round(Math.random()*1E9);
+        //con esso genero il nome univoco del file
+        cb(null, file.fieldname + '-' + suffisso + path.extname(file.originalname));
+    }
+});
+const upload=multer({storage:storage});
+
 
 //Middleware
 app.use(cors());
@@ -54,15 +74,40 @@ function verificaAdmin(req, res, next){
 }
 
 
-// Controller mostre
-class MostreController{
-static async getMostre(req, res){
+// Controller per le esperienze/eventi
+class EsperienzeController{
+    static async creaNuovaEsperienza(req, res){
+        try {
+            //faccio un primo controllo per vedere se l'immagine è stata caricata
+            if(!req.file){
+                return res.status(400).json({error:`L'immagine non è stata caricata`});
+            }
+            const {luogo,titolo,descrizione,data_inizio,data_fine,posti_max_turno,orari_ingresso}=req.body;
+            const immagine=req.file.filename;
+            //controllo anche che tutti i campi siano stati compilati
+            if(!luogo || !titolo || !descrizione || !data_inizio || !data_fine || !posti_max_turno || !orari_ingresso){
+                return res.status(400).json({error:`Tutti i campi sono obbligatori`});
+            }
+            //se tutto è ok procedo al caricamento dei dati in db
+            await db.query(
+                `INSERT INTO esperienze (luogo,titolo,descrizione,immagine_luogo,data_inizio,data_fine,posti_max_turno,orari_ingresso)
+                VALUES (?,?,?,?,?,?,?,?)`,
+                [luogo,titolo,descrizione,immagine,data_inizio,data_fine,posti_max_turno,orari_ingresso]
+            );
+            res.status(201).json({messaggio:'Nuova esperienza creata correttamente'});
+        } catch (error) {
+            console.error('Errore nel caricamento della esperienza:', error);
+        res.status(500).json({ error: 'Ops qualcosa è andato storto'});
+
+        }
+    }
+static async getEsperienze(req, res){
     try{
-        const [rows]=await db.query('SELECT * FROM mostre ORDER BY data_inizio DESC');
+        const [rows]=await db.query('SELECT * FROM esperienze ORDER BY data_inizio DESC');
         res.json(rows);
     } catch (error){
-        console.error('Errore nel recupero di mostre ed eventi:', error);
-        res.status(500).json({ error: 'Errore del server'});
+        console.error('Errore nel recupero delle esperienze:', error);
+        res.status(500).json({ error: 'Ops qualcosa è andato storto'});
     }
 }
 }
@@ -235,7 +280,7 @@ app.get('/api/status', (req,res)=>{
     res.send('Il server è funzionante');
 });
 //rotte pubbliche accessibili da chiunque non hanno bisogno di controllo del token
-app.get('/api/mostre', MostreController.getMostre);
+app.get('/api/esperienze', EsperienzeController.getEsperienze);
 app.post('/api/login', UtentiController.login);
 app.post('/api/register', UtentiController.registrazione);
 //rotte protette accessibili solo da un utente che ha fatto il login
@@ -245,6 +290,7 @@ app.put('/api/utenti/updateName',verificaToken, UtentiController.aggiornaNome);
 app.get('/api/utenti/utentiAdminDash', verificaToken, verificaAdmin, UtentiController.recuperaUtenti);
 app.get('/api/utenti/dettaglio/:id', verificaToken, verificaAdmin, UtentiController.recuperaInfoUtenteSelectAdmin);
 app.put('/api/utenti/updateRole', verificaToken, verificaAdmin, UtentiController.aggiornaRuoloUtente);
+app.post('/api/esperienze', verificaToken, verificaAdmin, upload.single('immagine_luogo'), EsperienzeController.creaNuovaEsperienza);
 
 //avvio il server
 app.listen(PORT, ()=>{
