@@ -11,37 +11,117 @@
 
                     </select>
                     <div id="userDetailsAdminDash" class="d-none">
-                    <table class="table table-bordered align-middle">
-                        
-                        <tbody>
-                            <tr>
-                                <th scope="row">Nome e Cognome</th>
-                                <td id="nameDetailsAdminDash"></td>                                
-                            </tr>
-                            <tr>
-                                <th scope="row">E-mail</th>
-                                <td id="emailDetailsAdminDash"></td>                                
-                            </tr>
-                            <tr>
-                                <th scope="row">Tipo di utente</th>
-                                <td id="roleDetailsAdminDash">Larry the Bird</td>                                
-                            </tr>
-                            <tr>                                
-                                <td colspan="2" id="onUserActionAdminDash">Button</td>                                
-                            </tr>
-                        </tbody>
-                    </table>
+                        <table class="table table-bordered align-middle">
+
+                            <tbody>
+                                <tr>
+                                    <th scope="row">Nome e Cognome</th>
+                                    <td id="nameDetailsAdminDash"></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">E-mail</th>
+                                    <td id="emailDetailsAdminDash"></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Tipo di utente</th>
+                                    <td id="roleDetailsAdminDash">Larry the Bird</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="2" id="onUserActionAdminDash">Button</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="col-md-5 mb-4">
-            <div class="card shadow-sm mb-3 border-0">
-                <div class="card-header bg-black text-white">Le tue pronotazioni</div>
-                <div class="card-body">
-                    <div id="elencoPrenotazioni" class="text-center mt-4">
-                        <p>Non hai nessuna prenotazione</p>
+            <div id="accordion shadow-sm mb-3">
+                <div class="card">
+                    <div class="card-header" id="headingOne">
+                        <h5 class="mb-0">
+                            <button class="btn btn-link" data-bs-toggle="collapse" data-bs-target="#collapseOne"
+                                aria-expanded="true" aria-controls="collapseOne">
+                                Inserisci nuova esperienza
+                            </button>
+                        </h5>
+                    </div>
+
+                    <div id="collapseOne" class="collapse show" aria-labelledby="headingOne" data-parent="#accordion">
+                        <div class="card-body">
+                            <form id="inserimentoNuovaEsperienzaForm" enctype="multipart/form-data">
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="newPlace" name="luogo_nuovo">
+                                    <label class="form-check-label" for="newPlace">Voglio inserire un nuovo luogo per
+                                        l'esperienza</label>
+                                </div>
+                                <div class="mb-3 d-none" id="newPlaceContainer">
+                                    <label for="placeNameNewExperience" class="form-label">Nome del luogo</label>
+                                    <input type="text" class="form-control" id="newPlaceName" required>
+                                </div>
+                                <div class="mb-3" id="existingPlaceContainer">
+                                    <label for="placesListNewExperience" class="form-label">Luogo esperienza</label>
+                                    <select id="placesListNewExperience" name="luogo_esistente" placeholder="Seleziona un luogo..."
+                                        autocomplete="off">
+                                        <option value="">Seleziona un luogo...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="titleNewExperience" class="form-label">Titolo dell'esperienza</label>
+                                    <input type="text" class="form-control" id="titleNewExperience" name="titolo" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="descriptionNewExperience" class="form-label">Descrizione esperienza</label>
+                                    <input type="text" class="form-control" id="descriptionNewExperience" name="descrizione" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="descriptionNewExperience" class="form-label">Immagine copertina</label>
+                                    <input class="form-control" type="file" id="imageNewExperience" name="immagine_luogo" accept="image/*" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="startDateNewExperience" class="form-label">Data inizio esperienza</label>
+                                    <input type="date" class="form-control" id="startDateNewExperience" name="data_inizio" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="endDateNewExperience" class="form-label">Data fine esperienza</label>
+                                    <input type="date" class="form-control" id="endDateNewExperience" name="data_fine" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="capacityNewExperience" class="form-label">Posti disponibili per turno</label>
+                                    <input type="number" class="form-control" min="1" placeholder="es. 25" step="1" id="capacityNewExperience" name="posti_max_turno" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="hoursNewExperience" class="form-label">Orario inizio turni</label>
+                                    <select id="hoursNewExperience" name="orari_ingresso" multiple placeholder="Seleziona uno o più orari..."
+                                        autocomplete="off">
+                                        <option value="">Seleziona uno o più orari...</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-dark">Inserisci nuova esperienza</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header" id="headingTwo">
+                        <h5 class="mb-0">
+                            <button class="btn btn-link collapsed" data-bs-toggle="collapse" data-bs-target="#collapseTwo"
+                                aria-expanded="false" aria-controls="collapseTwo">
+                                Modifica esperienza
+                            </button>
+                        </h5>
+                    </div>
+                    <div id="collapseTwo" class="collapse" aria-labelledby="headingTwo" data-parent="#accordion">
+                        <div class="card-body">
+                            Anim pariatur cliche reprehenderit, enim eiusmod high life accusamus terry richardson ad
+                            squid. 3 wolf moon officia aute, non cupidatat skateboard dolor brunch. Food truck quinoa
+                            nesciunt laborum eiusmod. Brunch 3 wolf moon tempor, sunt aliqua put a bird on it squid
+                            single-origin coffee nulla assumenda shoreditch et. Nihil anim keffiyeh helvetica, craft
+                            beer labore wes anderson cred nesciunt sapiente ea proident. Ad vegan excepteur butcher vice
+                            lomo. Leggings occaecat craft beer farm-to-table, raw denim aesthetic synth nesciunt you
+                            probably haven't heard of them accusamus labore sustainable VHS.
+                        </div>
                     </div>
                 </div>
             </div>

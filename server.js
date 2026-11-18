@@ -1,33 +1,33 @@
 require('dotenv').config();
-const jwt=require('jsonwebtoken');
-const multer=require('multer');
-const express=require('express');
-const cors=require('cors');
-const mysql=require('mysql2/promise');
-const bcrypt =require('bcrypt');
+const jwt = require('jsonwebtoken');
+const multer = require('multer');
+const express = require('express');
+const cors = require('cors');
+const mysql = require('mysql2/promise');
+const bcrypt = require('bcrypt');
 const path = require('path');
 
-const app=express();
-const PORT=process.env.PORT || 3000;
-const JWT_SECRET=process.env.JWT_SECRET;
+const app = express();
+const PORT = process.env.PORT || 3000;
+const JWT_SECRET = process.env.JWT_SECRET;
 
 //configurazione dello storage per il salvataggio delle immagini
-const storage=multer.diskStorage({
-    destination: function(req, file, cb){
+const storage = multer.diskStorage({
+    destination: function (req, file, cb) {
         //qui imposto il salvataggio delle immagini nella cartella public/images
         cb(null, path.join(__dirname, 'public/images'));
     },
-    filename: function(req, file, cb){
+    filename: function (req, file, cb) {
         /*dato che verranno caricate più immagini per evitare che vengano caricate 2 immagini con lo 
         stesso nome, creo un suffisso per il nome del file univoco utilizzando la data di caricamento
         con un numero generato casualmente dalla funzione Math.random
         Così evito che se due utenti carichino un file nello stesso momento si generino 2 file con stesso nome*/
-        const suffisso=Date.now() + Math.round(Math.random()*1E9);
+        const suffisso = Date.now() + Math.round(Math.random() * 1E9);
         //con esso genero il nome univoco del file
         cb(null, file.fieldname + '-' + suffisso + path.extname(file.originalname));
     }
 });
-const upload=multer({storage:storage});
+const upload = multer({ storage: storage });
 
 
 //Middleware
@@ -36,7 +36,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 //Creazione di un pool di connessione al db in modo da gestire connessioni multiple
-const db=mysql.createPool({
+const db = mysql.createPool({
     host: process.env.DB_HOST,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
@@ -48,235 +48,251 @@ const db=mysql.createPool({
 
 //middleware utilizzato per controllare che l'utente che fa la richiesta si un utente loggato e non anonimo
 //questo perchè le API REST sono stateless e non mantengono quindi una memoria delle sessioni
-function verificaToken(req, res, next){
+function verificaToken(req, res, next) {
     //leggo l'intestazione HTTP authorizathion che ha formato "Bearer token" e ne estraggo il token 
-    const authHeader=req.headers['authorization'];
-    const token=authHeader && authHeader.split(' ')[1];
-    if(!token){
-        return res.status(401).json({error: 'Accesso negato. Fai nuovamente il login'});
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    if (!token) {
+        return res.status(401).json({ error: 'Accesso negato. Fai nuovamente il login' });
     }
     //verifico che il token non sia scaduto o se per caso è stato modificato ricalcolando la firma con la chiave segreta del server con jwt.verify
     try {
-        req.utente=jwt.verify(token, JWT_SECRET);
+        req.utente = jwt.verify(token, JWT_SECRET);
         next();
     } catch (error) {
-        return res.status(403).json({ error: 'Sessione scaduta o toke non valido'});
+        return res.status(403).json({ error: 'Sessione scaduta o toke non valido' });
     }
 }
 
 //middleware utilizzato per controllare, dopo che siamo sicuri che l'utente è sttao validato che questo sia un admin
 //in questo modo evito che un qualsiasi utente loggato acceda alle aree riservate agli utenti admin
-function verificaAdmin(req, res, next){
-    if(req.utente.ruolo!=='admin'){
-        return res.status(403).json({ error: 'Non hai i permessi per accedere. Area riservata'});
+function verificaAdmin(req, res, next) {
+    if (req.utente.ruolo !== 'admin') {
+        return res.status(403).json({ error: 'Non hai i permessi per accedere. Area riservata' });
     }
     next();
 }
 
 
 // Controller per le esperienze/eventi
-class EsperienzeController{
-    static async creaNuovaEsperienza(req, res){
+class EsperienzeController {
+    static async creaNuovaEsperienza(req, res) {
         try {
             //faccio un primo controllo per vedere se l'immagine è stata caricata
-            if(!req.file){
-                return res.status(400).json({error:`L'immagine non è stata caricata`});
+            if (!req.file) {
+                return res.status(400).json({ error: `L'immagine non è stata caricata` });
             }
-            const {luogo,titolo,descrizione,data_inizio,data_fine,posti_max_turno,orari_ingresso}=req.body;
-            const immagine=req.file.filename;
+            const { luogo_nuovo,luogo_esistente, titolo, descrizione, data_inizio, data_fine, posti_max_turno, orari_ingresso } = req.body;
+            const immagine = req.file.filename;
+            //avendo inserito due modi diversi per il caricamento del luogo (se già presente con la select, se nuovo con la textbox)
+            //devo controllare quale dei due è stato usato e di conseguenza quale caricare nel db
+            // lo faccio usando un operatore ternario che inserisce nella variabile luogo il valore compilato dei 2 
+            const luogo=(luogo_nuovo && luogo_nuovo.trim() !== '') ? luogo_nuovo.trim() : luogo_esistente;
             //controllo anche che tutti i campi siano stati compilati
-            if(!luogo || !titolo || !descrizione || !data_inizio || !data_fine || !posti_max_turno || !orari_ingresso){
-                return res.status(400).json({error:`Tutti i campi sono obbligatori`});
+            if (!luogo || !titolo || !descrizione || !data_inizio || !data_fine || !posti_max_turno || !orari_ingresso) {
+                return res.status(400).json({ error: `Tutti i campi sono obbligatori` });
             }
             //se tutto è ok procedo al caricamento dei dati in db
             await db.query(
                 `INSERT INTO esperienze (luogo,titolo,descrizione,immagine_luogo,data_inizio,data_fine,posti_max_turno,orari_ingresso)
                 VALUES (?,?,?,?,?,?,?,?)`,
-                [luogo,titolo,descrizione,immagine,data_inizio,data_fine,posti_max_turno,orari_ingresso]
+                [luogo, titolo, descrizione, immagine, data_inizio, data_fine, posti_max_turno, orari_ingresso]
             );
-            res.status(201).json({messaggio:'Nuova esperienza creata correttamente'});
+            res.status(201).json({ messaggio: 'Nuova esperienza creata correttamente' });
         } catch (error) {
             console.error('Errore nel caricamento della esperienza:', error);
-        res.status(500).json({ error: 'Ops qualcosa è andato storto'});
+            res.status(500).json({ error: 'Ops qualcosa è andato storto' });
 
         }
     }
-static async getEsperienze(req, res){
-    try{
-        const [rows]=await db.query('SELECT * FROM esperienze ORDER BY data_inizio DESC');
-        res.json(rows);
-    } catch (error){
-        console.error('Errore nel recupero delle esperienze:', error);
-        res.status(500).json({ error: 'Ops qualcosa è andato storto'});
+    static async getEsperienze(req, res) {
+        try {
+            const [rows] = await db.query('SELECT * FROM esperienze ORDER BY data_inizio DESC');
+            res.json(rows);
+        } catch (error) {
+            console.error('Errore nel recupero delle esperienze:', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto' });
+        }
     }
-}
+    //metodo utilizzato per caricare i dati nella select dei luoghi nel form dell'inserimento nuova esperienza (id=inserimentoNuovaEsperienzaForm in dashboardAdmin.html)
+    //con una semplice query di selezione estraggo tutti i luoghi unici con l'aiuto della clausola DISTINCT
+    static async getLuoghi(req, res){
+        try {
+            const [luoghi]=await db.query('SELECT DISTINCT luogo FROM esperienze ORDER BY luogo ASC');
+            res.json(luoghi);
+        } catch (error) {
+            console.error('Errore nel recupero dei luoghi:', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto' });
+        }
+    }
 }
 
 
 // Controller Utenti
-class UtentiController{
+class UtentiController {
     //metodo per l'autenticazione
-static async login(req, res){
-    const {email, password}=req.body;
+    static async login(req, res) {
+        const { email, password } = req.body;
 
-    //controllo per verificare che i dati siano inseriti entrambi altrimenti blocco
-    if(!email || !password){
-        return res.status(400).json({error: 'Compila tutti i campi!'});
-    }
-    //se i dati sono inseriti cerco l'utente nel db
-    try{
-        const [users] = await db.query('SELECT * FROM utenti WHERE email = ?', [email]);
-    
-        //se lo trovo termino l'esecizione altrimenti controllo la correttezza della password
-        if(users.length===0){
-            return res.status(400).json({error: 'Le credenziali inserite non sono valide. Verifica che i dati inseriti siano corretti'});
+        //controllo per verificare che i dati siano inseriti entrambi altrimenti blocco
+        if (!email || !password) {
+            return res.status(400).json({ error: 'Compila tutti i campi!' });
         }
-        const controlloPassword = await bcrypt.compare(password, users[0].password_hash);
-        if(!controlloPassword){
-            return res.status(401).json({error: 'Le credenziali inserite non sono valide. Verifica che i dati inseriti siano corretti'});
-        }
-        //se tutto ok posso restituire i dati utente e quindi consentire il login firmando il token con JWT_SECRET
-        const token=jwt.sign({id:users[0].id, ruolo:users[0].ruolo},JWT_SECRET,{expiresIn:'2h'});
-        res.json({
-            id: users[0].id,
-            nome: users[0].nome,
-            email: users[0].email,
-            ruolo: users[0].ruolo,
-            token: token,
-            messaggio: 'Login effettuato con successo'
-        });      
-        
-    } catch (error) {
-        console.error('Errore durante il login', error);
-        res.status(500).json({error: 'Ops qualcosa è andato storto!'});
-    }
-}
+        //se i dati sono inseriti cerco l'utente nel db
+        try {
+            const [users] = await db.query('SELECT * FROM utenti WHERE email = ?', [email]);
 
-//metodo per la registrazione dell'utente
-static async registrazione(req, res){
-    const {nome, email, password}=req.body;
-    if(!nome || !email || !password){
-        return res.status(400).json({error: 'Compila tutti i campi!'});
-    }
-    if(password.length<8){
-        return res.status(400).json({error: 'La password deve contenere almeno 8 caratteri'});
-    }
-    try{
-        //genero la versione criptata della password e procedo ad inserire i dati nel db controllando contestualmente che la e-mail non sia già presente nel db
-        //se già presente blocco la registrazione dell'utente
-        const hashedPassword=await bcrypt.hash(password, 10); //utilizzo 10 come const factor in quanto è lo standard consigliato dall' OWASP
-        await db.query('INSERT INTO utenti (nome, email, password_hash) VALUES (?,?,?)', [nome, email, hashedPassword]);
-        res.status(201).json({messaggio: 'Utente registrato con successo!'});
-    } catch (error) {
-        //qui nel catch controllo se l'esecuzione della query ha generato un errore per valore duplicato =>la mail è già in uso su un altro account
-        if(error.code==='ER_DUP_ENTRY'){
-            return res.status(409).json({error: 'Email già in uso!'});
-        }
-        console.error('Errore in fase di registrazione:', error);
-        res.status(500).json({error: 'Ops qualcosa è andato storto!'});
-    }
-}
+            //se lo trovo termino l'esecizione altrimenti controllo la correttezza della password
+            if (users.length === 0) {
+                return res.status(400).json({ error: 'Le credenziali inserite non sono valide. Verifica che i dati inseriti siano corretti' });
+            }
+            const controlloPassword = await bcrypt.compare(password, users[0].password_hash);
+            if (!controlloPassword) {
+                return res.status(401).json({ error: 'Le credenziali inserite non sono valide. Verifica che i dati inseriti siano corretti' });
+            }
+            //se tutto ok posso restituire i dati utente e quindi consentire il login firmando il token con JWT_SECRET
+            const token = jwt.sign({ id: users[0].id, ruolo: users[0].ruolo }, JWT_SECRET, { expiresIn: '2h' });
+            res.json({
+                id: users[0].id,
+                nome: users[0].nome,
+                email: users[0].email,
+                ruolo: users[0].ruolo,
+                token: token,
+                messaggio: 'Login effettuato con successo'
+            });
 
-//metodo per l'aggiornamento della password
-static async aggiornaPassword(req, res){    
-    const {passwordInUso,nuovaPassword}=req.body;
-    const id=req.utente.id;
-    //faccio un nuovo controllo sui dati inviati in caso si sia verificato qualche problema nel passaggio dei dati da client a server
-    //quindi controllo che tutti i campi siano stati compilati
-    if(!id || !passwordInUso || !nuovaPassword){
-        return res.status(400).json({error:'Compilare tutti i campi'});
-    }
-    //controllo che la password sia di 8 carcatteri minimo
-    if(nuovaPassword.length<8){
-        return res.status(400).json({error:'La password deve contenere almeno 8 caratteri'});
-    }
-    //procedo quindi all'aggiornamento della password utente
-    try{
-        //recupero l'utente dal db
-        const [user]=await db.query('SELECT password_hash FROM utenti WHERE id=?',[id]);
-        if(user.length===0){
-            return res.status(404).json({error:'Utente non trovato'});
+        } catch (error) {
+            console.error('Errore durante il login', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto!' });
         }
-        //quindi verifico che la password in uso inserita sia quella corretta
-        var checkPassword=await bcrypt.compare(passwordInUso, user[0].password_hash);
-         if(!checkPassword){
-            return res.status(401).json({error:'La password attualmente in uso inserita non è corretta'});
-        }
-        //controllo che la password inserita sia diversa da quella vecchia
-        checkPassword=await bcrypt.compare(nuovaPassword, user[0].password_hash);
-         if(checkPassword){
-            return res.status(400).json({error:'La nuova password non può coincidere con quella attualmente in uso'});
-        }
-        //se tutti i controlli sono andati a buon fine posso aggiornare la password dell'utente
-        const nuovaPasswordHash=await bcrypt.hash(nuovaPassword, 10);
-        await db.query('UPDATE utenti SET password_hash=? WHERE id=?',[nuovaPasswordHash, id]);
-        res.json({messaggio:'Password aggiornata con successo'});
-    }catch(error){
-        console.error('Errore in fase di aggiornamento password:', error);
-        res.status(500).json({error: 'Ops qualcosa è andato storto!'});
     }
-}
-// metodo per l'aggiornamento del nome/cognome utente
-static async aggiornaNome(req,res){
-    const{nome}=req.body;
-    const id=req.utente.id;
-    //faccio un controllo che i dati siano stati compilati
-    if(!id || !nome){
-        return res.status(400).json({error:'Compilare tutti i campi'});
-    }
-    try{
-        //recupero l'utente dal db
-        const [user]=await db.query('SELECT password_hash FROM utenti WHERE id=?',[id]);
-        if(user.length===0){
-            return res.status(404).json({error:'Utente non trovato'});
-        }        
-        //aggiorno il nome e cognome utente        
-        await db.query('UPDATE utenti SET nome=? WHERE id=?',[nome, id]);
-        res.json({messaggio:'Nome e cognome aggiornati con successo'});
-    }catch(error){
-        console.error('Errore in fase di aggiornamento nome:', error);
-        res.status(500).json({error: 'Ops qualcosa è andato storto!'});
-    }
-}
-//metodo utilizzato per recuperare l'elenco degli utenti per la gestione nel backend admin
-static async recuperaUtenti(req,res){
-    try {
-        const [users]=await db.query('SELECT id,nome,email FROM utenti ORDER BY nome ASC');
-        res.json(users);
-    } catch (error) {
-        console.error('Errore nel recupero degli utenti:', error);
-        res.status(500).json({error: 'Ops qualcosa è andato storto!'});
-    }
-}
 
-//metodo utilizzato per recuperare le info riguardati un particolare utente per permettere la gestione del tipo di ruolo da parte di un admin
-static async recuperaInfoUtenteSelectAdmin(req,res){
-    const {id}=req.params;
-    try {
-        const [user]=await db.query('SELECT id,nome,email,ruolo FROM utenti WHERE id=?',[id]);
-        res.json(user[0]);
-    } catch (error) {
-        console.error('Errore nel recupero del dettaglio utente:', error);
-        res.status(500).json({error: 'Ops qualcosa è andato storto!'});
+    //metodo per la registrazione dell'utente
+    static async registrazione(req, res) {
+        const { nome, email, password } = req.body;
+        if (!nome || !email || !password) {
+            return res.status(400).json({ error: 'Compila tutti i campi!' });
+        }
+        if (password.length < 8) {
+            return res.status(400).json({ error: 'La password deve contenere almeno 8 caratteri' });
+        }
+        try {
+            //genero la versione criptata della password e procedo ad inserire i dati nel db controllando contestualmente che la e-mail non sia già presente nel db
+            //se già presente blocco la registrazione dell'utente
+            const hashedPassword = await bcrypt.hash(password, 10); //utilizzo 10 come const factor in quanto è lo standard consigliato dall' OWASP
+            await db.query('INSERT INTO utenti (nome, email, password_hash) VALUES (?,?,?)', [nome, email, hashedPassword]);
+            res.status(201).json({ messaggio: 'Utente registrato con successo!' });
+        } catch (error) {
+            //qui nel catch controllo se l'esecuzione della query ha generato un errore per valore duplicato =>la mail è già in uso su un altro account
+            if (error.code === 'ER_DUP_ENTRY') {
+                return res.status(409).json({ error: 'Email già in uso!' });
+            }
+            console.error('Errore in fase di registrazione:', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto!' });
+        }
     }
-}
-//metodo utilizzato per il cambio ruolo utente da admin a visitatore e viceversa
-static async aggiornaRuoloUtente(req, res){
-    const {id, nuovoRuolo}=req.body;
-    try {
-        await db.query('UPDATE utenti SET ruolo=? WHERE id=?', [nuovoRuolo, id]);
-        res.json({messaggio:`Ruolo utente aggiornato a ${nuovoRuolo}` });
-    } catch (error) {
-        console.error('Errore aggiornamento ruolo utente:', error);
-        res.status(500).json({error: 'Ops qualcosa è andato storto!'});
+
+    //metodo per l'aggiornamento della password
+    static async aggiornaPassword(req, res) {
+        const { passwordInUso, nuovaPassword } = req.body;
+        const id = req.utente.id;
+        //faccio un nuovo controllo sui dati inviati in caso si sia verificato qualche problema nel passaggio dei dati da client a server
+        //quindi controllo che tutti i campi siano stati compilati
+        if (!id || !passwordInUso || !nuovaPassword) {
+            return res.status(400).json({ error: 'Compilare tutti i campi' });
+        }
+        //controllo che la password sia di 8 carcatteri minimo
+        if (nuovaPassword.length < 8) {
+            return res.status(400).json({ error: 'La password deve contenere almeno 8 caratteri' });
+        }
+        //procedo quindi all'aggiornamento della password utente
+        try {
+            //recupero l'utente dal db
+            const [user] = await db.query('SELECT password_hash FROM utenti WHERE id=?', [id]);
+            if (user.length === 0) {
+                return res.status(404).json({ error: 'Utente non trovato' });
+            }
+            //quindi verifico che la password in uso inserita sia quella corretta
+            var checkPassword = await bcrypt.compare(passwordInUso, user[0].password_hash);
+            if (!checkPassword) {
+                return res.status(401).json({ error: 'La password attualmente in uso inserita non è corretta' });
+            }
+            //controllo che la password inserita sia diversa da quella vecchia
+            checkPassword = await bcrypt.compare(nuovaPassword, user[0].password_hash);
+            if (checkPassword) {
+                return res.status(400).json({ error: 'La nuova password non può coincidere con quella attualmente in uso' });
+            }
+            //se tutti i controlli sono andati a buon fine posso aggiornare la password dell'utente
+            const nuovaPasswordHash = await bcrypt.hash(nuovaPassword, 10);
+            await db.query('UPDATE utenti SET password_hash=? WHERE id=?', [nuovaPasswordHash, id]);
+            res.json({ messaggio: 'Password aggiornata con successo' });
+        } catch (error) {
+            console.error('Errore in fase di aggiornamento password:', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto!' });
+        }
     }
-}
+    // metodo per l'aggiornamento del nome/cognome utente
+    static async aggiornaNome(req, res) {
+        const { nome } = req.body;
+        const id = req.utente.id;
+        //faccio un controllo che i dati siano stati compilati
+        if (!id || !nome) {
+            return res.status(400).json({ error: 'Compilare tutti i campi' });
+        }
+        try {
+            //recupero l'utente dal db
+            const [user] = await db.query('SELECT password_hash FROM utenti WHERE id=?', [id]);
+            if (user.length === 0) {
+                return res.status(404).json({ error: 'Utente non trovato' });
+            }
+            //aggiorno il nome e cognome utente        
+            await db.query('UPDATE utenti SET nome=? WHERE id=?', [nome, id]);
+            res.json({ messaggio: 'Nome e cognome aggiornati con successo' });
+        } catch (error) {
+            console.error('Errore in fase di aggiornamento nome:', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto!' });
+        }
+    }
+    //metodo utilizzato per recuperare l'elenco degli utenti per la gestione nel backend admin
+    static async recuperaUtenti(req, res) {
+        try {
+            const [users] = await db.query('SELECT id,nome,email FROM utenti ORDER BY nome ASC');
+            res.json(users);
+        } catch (error) {
+            console.error('Errore nel recupero degli utenti:', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto!' });
+        }
+    }
+
+    //metodo utilizzato per recuperare le info riguardati un particolare utente per permettere la gestione del tipo di ruolo da parte di un admin
+    static async recuperaInfoUtenteSelectAdmin(req, res) {
+        const { id } = req.params;
+        try {
+            const [user] = await db.query('SELECT id,nome,email,ruolo FROM utenti WHERE id=?', [id]);
+            res.json(user[0]);
+        } catch (error) {
+            console.error('Errore nel recupero del dettaglio utente:', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto!' });
+        }
+    }
+    //metodo utilizzato per il cambio ruolo utente da admin a visitatore e viceversa
+    //il metodo riceve in input l'id dell'utente e il nuovo ruolo e lo applica all'utente tramite una query di UPDATE
+    static async aggiornaRuoloUtente(req, res) {
+        const { id, nuovoRuolo } = req.body;
+        try {
+            await db.query('UPDATE utenti SET ruolo=? WHERE id=?', [nuovoRuolo, id]);
+            res.json({ messaggio: `Ruolo utente aggiornato a ${nuovoRuolo}` });
+        } catch (error) {
+            console.error('Errore aggiornamento ruolo utente:', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto!' });
+        }
+    }
 }
 
 //--- ROUTES
 
 // per la verifica di funzionamento del server
-app.get('/api/status', (req,res)=>{
+app.get('/api/status', (req, res) => {
     res.send('Il server è funzionante');
 });
 //rotte pubbliche accessibili da chiunque non hanno bisogno di controllo del token
@@ -284,15 +300,16 @@ app.get('/api/esperienze', EsperienzeController.getEsperienze);
 app.post('/api/login', UtentiController.login);
 app.post('/api/register', UtentiController.registrazione);
 //rotte protette accessibili solo da un utente che ha fatto il login
-app.put('/api/utenti/updatepassword',verificaToken, UtentiController.aggiornaPassword);
-app.put('/api/utenti/updateName',verificaToken, UtentiController.aggiornaNome);
+app.put('/api/utenti/updatepassword', verificaToken, UtentiController.aggiornaPassword);
+app.put('/api/utenti/updateName', verificaToken, UtentiController.aggiornaNome);
 //rotte protette accessibili solo da un utente di tipo admin
 app.get('/api/utenti/utentiAdminDash', verificaToken, verificaAdmin, UtentiController.recuperaUtenti);
 app.get('/api/utenti/dettaglio/:id', verificaToken, verificaAdmin, UtentiController.recuperaInfoUtenteSelectAdmin);
 app.put('/api/utenti/updateRole', verificaToken, verificaAdmin, UtentiController.aggiornaRuoloUtente);
 app.post('/api/esperienze', verificaToken, verificaAdmin, upload.single('immagine_luogo'), EsperienzeController.creaNuovaEsperienza);
+app.get('/api/luoghi', verificaToken, verificaAdmin, EsperienzeController.getLuoghi);
 
 //avvio il server
-app.listen(PORT, ()=>{
+app.listen(PORT, () => {
     console.log(`Server in esecuzione. Porta:${PORT}`);
 });

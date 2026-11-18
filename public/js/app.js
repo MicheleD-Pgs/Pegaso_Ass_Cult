@@ -37,6 +37,7 @@ async function caricaPagina(pagina) {
         }
         if (pagina === 'dashboardAdmin') {
             caricaUtentiSelectDashboardAdmin();
+            inizializzaFormNuovaEsperienza();
         }
     } catch (error) {
         console.error("Errore: ", error);
@@ -342,10 +343,14 @@ async function mostraDettagliUtenteDashboardAdmin(userID) {
     }
 }
 
+/*funzione utilizzata per la gestione del cambio ruolo di un utente da visitatore ad admin e viceversa
+La funzione richiama la rotta per il metodo aggiornaRuoloUtente che permette di modificare il ruolo dell'utente 
+*/
 async function cambiaRuoloUtente(userID, nuovoRuolo) {
     const alertDashAdmin=document.getElementById('dashboardAdminAlert');
     const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
     try {
+        //qui richiamo il metodo inviando i dati di id utente e nuovo ruolo
         const response=await fetch('/api/utenti/updateRole', {
             method: 'PUT',
             headers: {'Content-Type': 'application/json','Authorization':`Bearer ${datiUtente.token}`},
@@ -359,6 +364,125 @@ async function cambiaRuoloUtente(userID, nuovoRuolo) {
             alertDashAdmin.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
             //ricarico la tabella dettaglio dato che il ruolo utente è cambiato
             mostraDettagliUtenteDashboardAdmin(userID);
+        }else{
+            alertDashAdmin.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
+        }
+    } catch (error) {
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+    }
+}
+
+/*
+funzione per l'inizializzazione del form id=inserimentoNuovaEsperienzaForm (dashboardAdmin.html) che permette l'inserimento della nuova esperienza.
+la funzione si occupa di 3 cose:
+1) aggiungere alla checkbox presente nel form un controllo se viene cliccata o meno e quindi effettuare delle modifiche al form
+2) caricare i luoghi già esistenti nella select id=placesListNewExperience
+3) caricare gli orari nella select id=hoursNewExperience in modo da permettere la selelezione all'utente
+*/
+async function inizializzaFormNuovaEsperienza() {
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+    // punto 1: questa è la parte della funzione che si occupa di gestire il comportamento della checkbox
+    const checkbox=document.getElementById('newPlace');
+    const divNuovoLuogo=document.getElementById('newPlaceContainer');
+    const inputTextNuovoLuogo=document.getElementById('newPlaceName');
+    const divSelectLuoghi=document.getElementById('existingPlaceContainer');
+    const selectLuoghi=document.getElementById('placesListNewExperience');
+    //qui aggiungo il codice che cambierà l'inserimento da un nuovo luogo alla selezione di un luogo già esistente
+    checkbox.addEventListener('change', function(){
+        //se la checkbox è selezionata significa che l'utente vuole inserire un nuovo luogo
+        //quindi nascondo la parte con la select dei luoghi già presenti
+        //e visualizzo quella con la textbox in cui inserire il luogo
+        //al contrario se non selezionata visualizzo la select e nascondo la textbox
+        if(this.checked){
+            divNuovoLuogo.classList.remove('d-none');
+            divSelectLuoghi.classList.add('d-none');
+            inputTextNuovoLuogo.required=true;
+            selectLuoghi.required=false;
+        }else{
+            divNuovoLuogo.classList.add('d-none');
+            divSelectLuoghi.classList.remove('d-none');
+            inputTextNuovoLuogo.required=false;
+            selectLuoghi.required=true;
+        }
+    });
+    // punto 2: il recupero dei luoghi dal db
+    //recupero i luoghi dal db tramite chiamata al metodo getLuoghi del controller Esperienze
+    //e li carico di conseguenza nella select
+    try {
+        const response=await fetch('/api/luoghi',{
+            headers: {'Authorization': `Bearer ${datiUtente.token}`}
+        });
+        if(response.ok){
+            const luoghi=await response.json();
+            luoghi.forEach(luogo=>{
+                const opt=document.createElement('option');
+                opt.value=luogo.luogo;
+                opt.textContent=luogo.luogo;
+                selectLuoghi.appendChild(opt);
+            });
+        }
+        //inizializzo quindi la tom select relativa all'elenco dei luoghi
+        //impedendo l'aggiunta di nuove opzioni ed visualizzandole in ordine alfabetico
+        new TomSelect("#placesListNewExperience",{        
+        create: false,
+            sortField:{
+                field:"text",
+                direction:"asc"
+            }
+        }); 
+    } catch (error) {
+        console.error("Impossibile caricare i luoghi", error);
+    }
+    //punto 3: carico gli orari nella select id=hoursNewExperience
+    //questo viene fatto tramite un ciclo che genera gli orari da 00:00 a 23:30
+    //le opzioni vengono create una per ongi 30 minuti
+    const selectOrari=document.getElementById('hoursNewExperience');
+    for(let h=0; h<24; h++){
+        //qui faccio in modo che ogni orario sia composto da 2 numeri in modo da rendere unifome la visualizzazione
+        //es, 9 sarà 09
+        let orario=h.toString().padStart(2,'0');
+        let opt=document.createElement('option');
+        opt.value=orario+":00";
+        opt.textContent=orario+":00";
+        selectOrari.appendChild(opt);
+        let opt2=document.createElement('option');
+        opt2.value=orario+":30";
+        opt2.textContent=orario+":30";
+        selectOrari.appendChild(opt2);
+    }
+    //terminata la creazione degli orari inizializzo la tom select
+    //queste impostazioni impediscono gli input manuali ed ordinano le scelte
+    new TomSelect("#hoursNewExperience",{
+        plugins:['remove_button'],
+        create: false,
+        sortField:{
+            field:"text",
+            direction:"asc"
+        }
+    });   
+    document.getElementById('inserimentoNuovaEsperienzaForm').addEventListener('submit', inserisciNuovaEsperienza); 
+}
+
+async function inserisciNuovaEsperienza(event) {
+    event.preventDefault();
+    const alertDashAdmin=document.getElementById('dashboardAdminAlert');
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+    const formNewExperience=document.getElementById('inserimentoNuovaEsperienzaForm');
+    const formData=new FormData(formNewExperience);
+    try {
+        const response=await fetch('/api/esperienze', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json','Authorization':`Bearer ${datiUtente.token}`},
+            body: formData
+        });
+        const dati=await response.json();
+        if(response.ok){
+            alertDashAdmin.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
+            formNewExperience.reset();
+            const selectOrari=document.getElementById('hoursNewExperience').tomselect;
+            if(selectOrari){
+                selectOrari.clear();
+            }
         }else{
             alertDashAdmin.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
         }
