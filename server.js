@@ -76,13 +76,13 @@ function verificaAdmin(req, res, next) {
 
 // Controller per le esperienze/eventi
 class EsperienzeController {
-    static async creaNuovaEsperienza(req, res) {
+    static async creaNuovaEsperienza(req, res) {//TODO aggiornare con nuovo form
         try {
             //faccio un primo controllo per vedere se l'immagine è stata caricata
             if (!req.file) {
                 return res.status(400).json({ error: `L'immagine non è stata caricata` });
             }
-            const { luogo_nuovo,luogo_esistente, titolo, descrizione, data_inizio, data_fine, posti_max_turno, orari_ingresso } = req.body;
+            const { luogo_nuovo,luogo_esistente, titolo, descrizione, data_inizio, data_fine } = req.body;
             const immagine = req.file.filename;
             //avendo inserito due modi diversi per il caricamento del luogo (se già presente con la select, se nuovo con la textbox)
             //devo controllare quale dei due è stato usato e di conseguenza quale caricare nel db

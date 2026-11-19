@@ -384,7 +384,7 @@ async function inizializzaFormNuovaEsperienza() {
     // punto 1: questa è la parte della funzione che si occupa di gestire il comportamento della checkbox
     const checkbox=document.getElementById('newPlace');
     const divNuovoLuogo=document.getElementById('newPlaceContainer');
-    const inputTextNuovoLuogo=document.getElementById('newPlaceName');
+    const inputTextNuovoLuogo=document.getElementById('placeNameNewExperience');
     const divSelectLuoghi=document.getElementById('existingPlaceContainer');
     const selectLuoghi=document.getElementById('placesListNewExperience');
     //qui aggiungo il codice che cambierà l'inserimento da un nuovo luogo alla selezione di un luogo già esistente
@@ -432,34 +432,7 @@ async function inizializzaFormNuovaEsperienza() {
         }); 
     } catch (error) {
         console.error("Impossibile caricare i luoghi", error);
-    }
-    //punto 3: carico gli orari nella select id=hoursNewExperience
-    //questo viene fatto tramite un ciclo che genera gli orari da 00:00 a 23:30
-    //le opzioni vengono create una per ongi 30 minuti
-    const selectOrari=document.getElementById('hoursNewExperience');
-    for(let h=0; h<24; h++){
-        //qui faccio in modo che ogni orario sia composto da 2 numeri in modo da rendere unifome la visualizzazione
-        //es, 9 sarà 09
-        let orario=h.toString().padStart(2,'0');
-        let opt=document.createElement('option');
-        opt.value=orario+":00";
-        opt.textContent=orario+":00";
-        selectOrari.appendChild(opt);
-        let opt2=document.createElement('option');
-        opt2.value=orario+":30";
-        opt2.textContent=orario+":30";
-        selectOrari.appendChild(opt2);
-    }
-    //terminata la creazione degli orari inizializzo la tom select
-    //queste impostazioni impediscono gli input manuali ed ordinano le scelte
-    new TomSelect("#hoursNewExperience",{
-        plugins:['remove_button'],
-        create: false,
-        sortField:{
-            field:"text",
-            direction:"asc"
-        }
-    });   
+    }      
     document.getElementById('inserimentoNuovaEsperienzaForm').addEventListener('submit', inserisciNuovaEsperienza); 
 }
 
@@ -472,16 +445,17 @@ async function inserisciNuovaEsperienza(event) {
     try {
         const response=await fetch('/api/esperienze', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json','Authorization':`Bearer ${datiUtente.token}`},
+            headers: {'Authorization':`Bearer ${datiUtente.token}`},
             body: formData
         });
         const dati=await response.json();
         if(response.ok){
             alertDashAdmin.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
             formNewExperience.reset();
-            const selectOrari=document.getElementById('hoursNewExperience').tomselect;
-            if(selectOrari){
-                selectOrari.clear();
+            document.getElementById('newPlace').dispatchEvent(new Event('change'));
+            const selectLuoghi=document.getElementById('placesListNewExperience').tomselect;
+            if(selectLuoghi){
+                selectLuoghi.clear();
             }
         }else{
             alertDashAdmin.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;

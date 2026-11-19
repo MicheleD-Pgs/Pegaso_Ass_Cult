@@ -37,7 +37,7 @@
         </div>
 
         <div class="col-md-5 mb-4">
-            <div id="accordion shadow-sm mb-3">
+            <div id="accordion" class="shadow-sm mb-3">
                 <div class="card">
                     <div class="card-header" id="headingOne">
                         <h5 class="mb-0">
@@ -52,52 +52,113 @@
                         <div class="card-body">
                             <form id="inserimentoNuovaEsperienzaForm" enctype="multipart/form-data">
                                 <div class="form-check">
-                                    <input type="checkbox" class="form-check-input" id="newPlace" name="luogo_nuovo">
+                                    <input type="checkbox" class="form-check-input" id="newPlace">
                                     <label class="form-check-label" for="newPlace">Voglio inserire un nuovo luogo per
                                         l'esperienza</label>
                                 </div>
                                 <div class="mb-3 d-none" id="newPlaceContainer">
                                     <label for="placeNameNewExperience" class="form-label">Nome del luogo</label>
-                                    <input type="text" class="form-control" id="newPlaceName" required>
+                                    <input type="text" class="form-control" id="placeNameNewExperience" name="luogo_nuovo">
                                 </div>
                                 <div class="mb-3" id="existingPlaceContainer">
                                     <label for="placesListNewExperience" class="form-label">Luogo esperienza</label>
-                                    <select id="placesListNewExperience" name="luogo_esistente" placeholder="Seleziona un luogo..."
-                                        autocomplete="off">
+                                    <select id="placesListNewExperience" name="luogo_esistente"
+                                        placeholder="Seleziona un luogo..." autocomplete="off">
                                         <option value="">Seleziona un luogo...</option>
                                     </select>
                                 </div>
                                 <div class="mb-3">
                                     <label for="titleNewExperience" class="form-label">Titolo dell'esperienza</label>
-                                    <input type="text" class="form-control" id="titleNewExperience" name="titolo" required>
+                                    <input type="text" class="form-control" id="titleNewExperience" name="titolo"
+                                        required>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="descriptionNewExperience" class="form-label">Descrizione esperienza</label>
-                                    <input type="text" class="form-control" id="descriptionNewExperience" name="descrizione" required>
+                                    <label for="descriptionNewExperience" class="form-label">Descrizione
+                                        esperienza</label>
+                                    <input type="text" class="form-control" id="descriptionNewExperience"
+                                        name="descrizione" required>
                                 </div>
                                 <div class="mb-3">
                                     <label for="descriptionNewExperience" class="form-label">Immagine copertina</label>
-                                    <input class="form-control" type="file" id="imageNewExperience" name="immagine_luogo" accept="image/*" required>
+                                    <input class="form-control" type="file" id="imageNewExperience"
+                                        name="immagine_luogo" accept="image/*" required>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="startDateNewExperience" class="form-label">Data inizio esperienza</label>
-                                    <input type="date" class="form-control" id="startDateNewExperience" name="data_inizio" required>
+                                    <label for="startDateNewExperience" class="form-label">Data inizio
+                                        esperienza</label>
+                                    <input type="date" class="form-control" id="startDateNewExperience"
+                                        name="data_inizio" required>
                                 </div>
                                 <div class="mb-3">
                                     <label for="endDateNewExperience" class="form-label">Data fine esperienza</label>
-                                    <input type="date" class="form-control" id="endDateNewExperience" name="data_fine" required>
+                                    <input type="date" class="form-control" id="endDateNewExperience" name="data_fine"
+                                        required>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="capacityNewExperience" class="form-label">Posti disponibili per turno</label>
-                                    <input type="number" class="form-control" min="1" placeholder="es. 25" step="1" id="capacityNewExperience" name="posti_max_turno" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="hoursNewExperience" class="form-label">Orario inizio turni</label>
-                                    <select id="hoursNewExperience" name="orari_ingresso" multiple placeholder="Seleziona uno o più orari..."
-                                        autocomplete="off">
-                                        <option value="">Seleziona uno o più orari...</option>
-                                    </select>
-                                </div>
+                                    <table class="table">
+                                        <thead class="thead-dark">
+                                            <tr>
+                                                <th scope="col">Giorno</th>
+                                                <th scope="col">Orari mattina (inizio - fine)*</th>
+                                                <th scope="col">Orari pomeriggio (inizio - fine)*</th>                                               
+                                            </tr>
+                                            <tr>
+                                                <th scope="col" colspan="3" class="fs-xs">*lasciare vuoto se chiuso</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <th scope="row">Lunedì</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="lun-mat-start">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="lun-mat-end"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="lun-pom-start">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="lun-pom-end"></td>                                                
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Martedì</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="mar-mat-start">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="mar-mat-end"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="mar-pom-start">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="mar-pom-end"></td>                                                 
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Mercoledì</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="mer-mat-start">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="mer-mat-end"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="mer-pom-start">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="mer-pom-end"></td>                                                 
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Giovedì</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="gio-mat-start">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="gio-mat-end"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="gio-pom-start">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="gio-pom-end"></td>                                                
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Venerdì</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="ven-mat-start">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="ven-mat-end"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="ven-pom-start">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="ven-pom-end"></td>                                                 
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Sabato</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="sab-mat-start">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="sab-mat-end"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="sab-pom-start">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="sab-pom-end"></td>                                                 
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Domenica</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="dom-mat-start">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="dom-mat-end"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="dom-pom-start">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="dom-pom-end"></td>                                                 
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>                                
                                 <button type="submit" class="btn btn-dark">Inserisci nuova esperienza</button>
                             </form>
                         </div>
@@ -106,8 +167,8 @@
                 <div class="card">
                     <div class="card-header" id="headingTwo">
                         <h5 class="mb-0">
-                            <button class="btn btn-link collapsed" data-bs-toggle="collapse" data-bs-target="#collapseTwo"
-                                aria-expanded="false" aria-controls="collapseTwo">
+                            <button class="btn btn-link collapsed" data-bs-toggle="collapse"
+                                data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
                                 Modifica esperienza
                             </button>
                         </h5>

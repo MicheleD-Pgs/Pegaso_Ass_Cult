@@ -27,11 +27,7 @@ CREATE TABLE esperienze(
     luogo VARCHAR(100) NOT NULL,
     titolo VARCHAR(150) NOT NULL,
     descrizione TEXT NOT NULL,
-    immagine_luogo VARCHAR(255) NOT NULL,
-    data_inizio DATE NOT NULL,
-    data_fine DATE NOT NULL,
-    posti_max_turno INT NOT NULL,
-    orari_ingresso VARCHAR(255) NOT NULL,
+    immagine_luogo VARCHAR(255) NOT NULL,    
     data_creazione TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -77,4 +73,15 @@ CREATE TABLE feedback(
     data_feedback DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_utente) REFERENCES utenti(id) ON DELETE CASCADE,
     FOREIGN KEY (id_mostra) REFERENCES mostre(id) ON DELETE CASCADE
+);
+
+CREATE TABLE esperienze_orari (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    esperienza_id INT NOT NULL,
+    giorno_settimana TINYINT NOT NULL,
+    ora_inizio TIME NOT NULL,
+    ora_fine TIME NOT NULL,
+    data_inizio_validita DATE NOT NULL,
+    data_fine_validita DATE NOT NULL,
+    FOREIGN KEY (esperienza_id) REFERENCES esperienze(id) ON DELETE CASCADE
 );
