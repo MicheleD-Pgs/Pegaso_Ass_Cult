@@ -89,15 +89,38 @@ class EsperienzeController {
             // lo faccio usando un operatore ternario che inserisce nella variabile luogo il valore compilato dei 2 
             const luogo=(luogo_nuovo && luogo_nuovo.trim() !== '') ? luogo_nuovo.trim() : luogo_esistente;
             //controllo anche che tutti i campi siano stati compilati
-            if (!luogo || !titolo || !descrizione || !data_inizio || !data_fine || !posti_max_turno || !orari_ingresso) {
+            if (!luogo || !titolo || !descrizione || !data_inizio || !data_fine) {
                 return res.status(400).json({ error: `Tutti i campi sono obbligatori` });
             }
             //se tutto è ok procedo al caricamento dei dati in db
-            await db.query(
-                `INSERT INTO esperienze (luogo,titolo,descrizione,immagine_luogo,data_inizio,data_fine,posti_max_turno,orari_ingresso)
-                VALUES (?,?,?,?,?,?,?,?)`,
-                [luogo, titolo, descrizione, immagine, data_inizio, data_fine, posti_max_turno, orari_ingresso]
+            //per prima cosa inserisco il luogo
+            const [result]=await db.query(
+                `INSERT INTO esperienze (luogo,titolo,descrizione,immagine_luogo)
+                VALUES (?,?,?,?)`,
+                [luogo, titolo, descrizione, immagine]
             );
+            //recuper l'id della riga appena creata da utilizzare per gli inserimenti degli orari
+            const idEsperienza=result.insertId;
+            for(let day=1;day<8;day++){
+                const matStart=req.body[`mat-start-${day}`];
+                const matEnd=req.body[`mat-end-${day}`];
+                const pomStart=req.body[`pom-start-${day}`];
+                const pomEnd=req.body[`pom-end-${day}`];            
+                if(matStart && matEnd){
+                    await db.query(
+                        `INSERT INTO esperienze_orari (esperienza_id,giorno_settimana,ora_inizio,ora_fine,data_inizio_validita,data_fine_validita)
+                        VALUES (?,?,?,?,?,?)`,
+                        [idEsperienza, day, matStart, matEnd, data_inizio, data_fine]
+                    ); 
+                }
+                if(pomStart && pomEnd){
+                    await db.query(
+                        `INSERT INTO esperienze_orari (esperienza_id,giorno_settimana,ora_inizio,ora_fine,data_inizio_validita,data_fine_validita)
+                        VALUES (?,?,?,?,?,?)`,
+                        [idEsperienza, day, pomStart, pomEnd, data_inizio, data_fine]
+                    ); 
+                }
+            }
             res.status(201).json({ messaggio: 'Nuova esperienza creata correttamente' });
         } catch (error) {
             console.error('Errore nel caricamento della esperienza:', error);
@@ -107,13 +130,54 @@ class EsperienzeController {
     }
     static async getEsperienze(req, res) {
         try {
-            const [rows] = await db.query('SELECT * FROM esperienze ORDER BY data_inizio DESC');
+            const [rows] = await db.query('SELECT * FROM esperienze ORDER BY id DESC');
             res.json(rows);
         } catch (error) {
             console.error('Errore nel recupero delle esperienze:', error);
             res.status(500).json({ error: 'Ops qualcosa è andato storto' });
         }
     }
+    //recupera i dati di dettaglio dell'esperienza selezionata dall'operatore
+    static async getEsperienzaById(req, res) {
+        try {
+            const {id}=req.params;
+            const [rows] = await db.query('SELECT * FROM esperienze WHERE id=?', [id]);
+            if(rows.length===0){
+                return res.status(404).json({ error: 'Esperienza non trovata' });
+            }
+            res.json(rows[0]);
+        } catch (error) {
+            console.error('Errore nel recupero del dettaglio esperienza:', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto' });
+        }
+    }
+    //aggiorna i dati di dettaglio dell'esperienza nel db con i nuovi dati inseriti dall'operatore
+    static async updateEsperienza(req, res) {
+        try {
+            //recuper l'id e i dati del form
+            const {id}=req.params;
+            const {luogo, titolo, descrizione}=req.body;
+            //controllo che siano tutti compilati
+            if(!luogo || !titolo || !descrizione){
+                return res.status(400).json({error:'Tutti i campi sono obbligatori'});
+            }
+            //a seconda se l'utente voglia modificare o meno il file di copertina dell'esperienza faccio un diverso UPDATE dell'esperienza
+            //con modifica del nome del file se questo viene caricato e senza se non c'è un file caricato
+            if(req.file){
+                await db.query(`UPDATE esperienze SET luogo=?, titolo=?, descrizione=?, immagine_luogo=? WHERE id=?`,
+                    [luogo, titolo, descrizione, req.file.filename, id]
+                );
+            }else{
+                await db.query(`UPDATE esperienze SET luogo=?, titolo=?, descrizione=? WHERE id=?`,
+                    [luogo, titolo, descrizione, id]
+                );
+            }            
+            res.json({messaggio: 'Esperienza aggiornata correttamente'});
+        } catch (error) {
+            console.error('Errore naggiornamento esperienza:', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto' });
+        }
+    }    
     //metodo utilizzato per caricare i dati nella select dei luoghi nel form dell'inserimento nuova esperienza (id=inserimentoNuovaEsperienzaForm in dashboardAdmin.html)
     //con una semplice query di selezione estraggo tutti i luoghi unici con l'aiuto della clausola DISTINCT
     static async getLuoghi(req, res){
@@ -299,6 +363,7 @@ app.get('/api/status', (req, res) => {
 app.get('/api/esperienze', EsperienzeController.getEsperienze);
 app.post('/api/login', UtentiController.login);
 app.post('/api/register', UtentiController.registrazione);
+app.get('/api/esperienze/:id', EsperienzeController.getEsperienzaById);
 //rotte protette accessibili solo da un utente che ha fatto il login
 app.put('/api/utenti/updatepassword', verificaToken, UtentiController.aggiornaPassword);
 app.put('/api/utenti/updateName', verificaToken, UtentiController.aggiornaNome);
@@ -308,6 +373,7 @@ app.get('/api/utenti/dettaglio/:id', verificaToken, verificaAdmin, UtentiControl
 app.put('/api/utenti/updateRole', verificaToken, verificaAdmin, UtentiController.aggiornaRuoloUtente);
 app.post('/api/esperienze', verificaToken, verificaAdmin, upload.single('immagine_luogo'), EsperienzeController.creaNuovaEsperienza);
 app.get('/api/luoghi', verificaToken, verificaAdmin, EsperienzeController.getLuoghi);
+app.put('/api/esperienze/:id', verificaToken, verificaAdmin, upload.single('immagine_luogo'), EsperienzeController.updateEsperienza);
 
 //avvio il server
 app.listen(PORT, () => {

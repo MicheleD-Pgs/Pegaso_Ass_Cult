@@ -5,7 +5,7 @@ const appContainer = document.getElementById('app');
 // e alleggerire il carico del server dalla navigazione dell'utente 
 async function caricaPagina(pagina) {
     if (pagina === 'home') {
-        caricaMostre();
+        caricaEsperienze();
         return;
     }
 
@@ -38,6 +38,7 @@ async function caricaPagina(pagina) {
         if (pagina === 'dashboardAdmin') {
             caricaUtentiSelectDashboardAdmin();
             inizializzaFormNuovaEsperienza();
+            caricaEsperienzeSelectModifica();
         }
     } catch (error) {
         console.error("Errore: ", error);
@@ -45,33 +46,30 @@ async function caricaPagina(pagina) {
     }
 }
 
-//funzione per il caricamento delle mostre
-//questa funzione genera l'elenco delle card in home page che mostrano le mostre disponibili e ne permettono la prenotazione
-async function caricaMostre() {
+//funzione per il caricamento delle esperienze
+//questa funzione genera l'elenco delle card in home page che mostrano le esperienze disponibili e ne permettono la prenotazione
+async function caricaEsperienze() {
     try {
-        //recuper l'elenco delle mostre
-        const response = await fetch('/api/mostre');
+        //recuper l'elenco delle esperienze
+        const response = await fetch('/api/esperienze');
         if (!response.ok) {
             throw new Error("Errore di rete");
         }
         //se è tutto ok procedo quindi con un ciclo a creare una card per ogni mostra
-        const mostre = await response.json();
-        let htmlCardSection = `<h2 class="text-center m-4">Mostre da esplorare</h2><div class="row g-4">`;
-        mostre.forEach(mostra => {
-            const dataInizio = new Date(mostra.data_inizio).toLocaleDateString('it-IT');
-            const dataFine = new Date(mostra.data_fine).toLocaleDateString('it-IT');
+        const esperienze = await response.json();
+        let htmlCardSection = `<h2 class="text-center m-4">Visite disponibili</h2><div class="row g-4">`;
+        esperienze.forEach(esp => {
             htmlCardSection +=
                 `<div class="col-md-6 col-lg-4">
             <div class="card shadow bg-body-tertiary rounded" style="width: 18rem;">
-                <div class="card-exibition-image" style="background-image: linear-gradient(to top, rgba(0,0,0,0.85), transparent), url('images/${mostra.immagine_url}');">
-                    <h3>${mostra.titolo}</h3>                
+                <div class="card-exibition-image" style="background-image: linear-gradient(to top, rgba(0,0,0,0.85), transparent), url('images/${esp.immagine_luogo}');">
+                    <h3>${esp.luogo}</h3>                                   
                 </div>            
-                <div class="card-body">                
-                    <p class="card-text">${mostra.descrizione}</p>
-                    <p>Data inizio: ${dataInizio}</p>
-                    <p>Data fine: ${dataFine}</p>
+                <div class="card-body">  
+                    <h2>${esp.titolo}</h2>               
+                    <p class="card-text">${esp.descrizione}</p>                    
                     <div class="text-center">
-                        <button type="button" class="btn btn-dark">Prenota ora</button>
+                        <button type="button" class="btn btn-dark" onclick="apriDettaglioEsperienza(${esp.id})">Scopri e prenota</button>
                     </div>
                 </div>
             </div></div>`;
@@ -81,6 +79,92 @@ async function caricaMostre() {
     } catch (error) {
         console.error("Errore nel caricamento delle mostre:", error);
         appContainer.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Impossibile caricare le mostre in questo momento.</div>`;
+    }
+}
+
+//funzioni per la modifica delle esperienze (caricaEsperienzaPerModifica e aggiornaEsperienza)
+
+//funzione utilizzata per riempire i campi del form una volta selezionata un esperienza
+async function caricaEsperienzaPerModifica(id) {
+    //recuper il form e l'alert tramite id
+    const form=document.getElementById('modificaEsperienzaForm');
+    const alertDashAdmin=document.getElementById('dashboardAdminAlert');
+    try {
+        //recupero i dettagli dell'esperienza tramite id
+        const response=await fetch(`/api/esperienze/${id}`);
+        if(!response.ok){
+            throw new Error("Errore nel recupero delle esperienze");            
+        }
+        const exp=await response.json();
+        //azzero il form così da sono sicuro che si apronto ad accetare i dati dell'esperienza selezionata nei vari input
+        form.reset();
+        document.getElementById('editPlaceExperience').value=exp.luogo;
+        document.getElementById('editTitleExperience').value=exp.titolo;
+        document.getElementById('editDescriptionExperience').value=exp.descrizione;
+    } catch (error) {
+        console.error("Errore nel caricamento delle esperienze:", error);
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Impossibile caricare le mostre in questo momento.</div>`;
+
+    }
+}
+
+async function caricaEsperienzeSelectModifica() {
+    const selectEdit = document.getElementById('editExperienceSelect');
+    const formModifica = document.getElementById('modificaEsperienzaForm');
+    try {
+        const response=await fetch('/api/esperienze');
+        if(response.ok){
+            const esperienze=await response.json();
+            esperienze.forEach(exp=>{
+                const opt=document.createElement('option');
+                opt.value=exp.id;
+                opt.textContent=`${exp.titolo} - ${exp.luogo}`;
+                selectEdit.appendChild(opt);
+            });
+        }
+        new TomSelect('#editExperienceSelect',{
+            create: false,
+            sortField:{
+                field: 'text',
+                direction: 'asc'
+            },
+            onChange: function(esperienzaId){
+                if(esperienzaId){
+                    caricaEsperienzaPerModifica(esperienzaId);
+                }else{
+                    formModifica.reset();
+                }
+            }
+        });
+    } catch (error) {
+        console.error('Impossibile caricare le esperienze per la modifica:', error);
+    }
+    formModifica.addEventListener('submit', aggiornaEsperienza);
+}
+
+
+//funzione utilizzata per inviare i dati del form per l'aggiornamento della modifica all'esperienza nel db
+async function aggiornaEsperienza(event) {
+    event.preventDefault();
+    const alertDashAdmin=document.getElementById('dashboardAdminAlert');
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+    const form=document.getElementById('modificaEsperienzaForm');
+    const id=document.getElementById('editExperienceSelect').value;
+    const datiForm=new FormData(form);
+    try {
+        const response=await fetch(`/api/esperienze/${id}`,{
+            method:'PUT',
+            headers: {'Authorization':`Bearer ${datiUtente.token}`},
+            body: datiForm
+        });
+        const dati=await response.json();
+        if(response.ok){
+            alertDashAdmin.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;            
+        }else{
+            alertDashAdmin.innerHTML=`<div class="alert alert-danger">${dati.error}</div>`;
+        }
+    } catch (error) {
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto.</div>`;
     }
 }
 
