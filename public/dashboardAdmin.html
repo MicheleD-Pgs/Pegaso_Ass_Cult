@@ -211,6 +211,118 @@
                         </div>
                     </div>
                 </div>
+                <div class="card">
+                    <div class="card-header" id="headingThree">
+                        <h5 class="mb-0">
+                            <button class="btn btn-link collapsed" data-bs-toggle="collapse"
+                                data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
+                                Gestisci orari e periodi
+                            </button>
+                        </h5>
+                    </div>
+                    <div id="collapseThree" class="collapse" aria-labelledby="headingThree" data-parent="#accordion">
+                        <div class="card-body">  
+                             <div class="mb-3">                                    
+                                    <label class="form-label" for="editHourExperienceSelect">Seleziona esperienza
+                                        da modificare</label>
+                                        <select id="editHourExperienceSelect" placeholder="Cerca un'esperienza.." autocomplete="off" required>
+                                            <option value="">Seleziona un'esperienza...</option>
+                                        </select>
+                                </div>   
+                                <div class="mb-3 d-none" id="editPeriodExperienceSelectDiv">                                    
+                                    <label class="form-label" for="editPeriodExperienceSelect">Seleziona periodo
+                                        da modificare</label>
+                                        <select id="editPeriodExperienceSelect" placeholder="Cerca un'esperienza.." autocomplete="off" required>
+                                            <option value="">Seleziona un periodo...</option>
+                                        </select>
+                                </div>                       
+                            <form id="modificaPeriodoEsperienzaForm" class="d-none">
+                                <!--utilizzo due campi di tipo hidden per conservare le date di inizio e fine per poter avere un riferimento quando andrò ad agire sul db-->
+                                <input type="hidden" id="oldStartDate" name="vecchia_data_inizio">
+                                <input type="hidden" id="oldEndDate" name="vecchia_data_fine">
+                                <div class="mb-3">
+                                    <label for="startDateEditExperience" class="form-label">Data inizio
+                                        esperienza</label>
+                                    <input type="date" class="form-control" id="startDateEditExperience"
+                                        name="data_inizio" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="endDateEditExperience" class="form-label">Data fine esperienza</label>
+                                    <input type="date" class="form-control" id="endDateEditExperience" name="data_fine"
+                                        required>
+                                </div>
+                                <div class="mb-3">
+                                    <table class="table">
+                                        <thead class="thead-dark">
+                                            <tr>
+                                                <th scope="col">Giorno</th>
+                                                <th scope="col">Orari mattina (inizio - fine)*</th>
+                                                <th scope="col">Orari pomeriggio (inizio - fine)*</th>                                               
+                                            </tr>
+                                            <tr>
+                                                <th scope="col" colspan="3" class="fs-xs">*lasciare vuoto se chiuso</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <th scope="row">Lunedì</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="edit-mat-start-1">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="edit-mat-end-1"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="edit-pom-start-1">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="edit-pom-end-1"></td>                                                
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Martedì</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="edit-mat-start-2">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="edit-mat-end-2"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="edit-pom-start-2">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="edit-pom-end-2"></td>                                                 
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Mercoledì</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="edit-mat-start-3">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="edit-mat-end-3"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="edit-pom-start-3">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="edit-pom-end-3"></td>                                                 
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Giovedì</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="edit-mat-start-4">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="edit-mat-end-4"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="edit-pom-start-4">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="edit-pom-end-4"></td>                                                
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Venerdì</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="edit-mat-start-5">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="edit-mat-end-5"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="edit-pom-start-5">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="edit-pom-end-5"></td>                                                 
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Sabato</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="edit-mat-start-6">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="edit-mat-end-6"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="edit-pom-start-6">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="edit-pom-end-6"></td>                                                 
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Domenica</th>
+                                                <td><input type="time" min="00:00" max="14:00" step="900" name="edit-mat-start-7">-
+                                                    <input type="time" min="00:00" max="14:00" step="900" name="edit-mat-end-7"></td>
+                                                <td><input type="time" min="13:00" max="23:45" step="900" name="edit-pom-start-7">-
+                                                    <input type="time" min="13:00" max="23:45" step="900" name="edit-pom-end-7"></td>                                                 
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                
+                                                              
+                                <button type="submit" class="btn btn-dark">Salva modifiche</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

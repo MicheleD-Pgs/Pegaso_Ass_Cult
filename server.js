@@ -76,7 +76,7 @@ function verificaAdmin(req, res, next) {
 
 // Controller per le esperienze/eventi
 class EsperienzeController {
-    static async creaNuovaEsperienza(req, res) {//TODO aggiornare con nuovo form
+    static async creaNuovaEsperienza(req, res) {
         try {
             //faccio un primo controllo per vedere se l'immagine è stata caricata
             if (!req.file) {
@@ -101,6 +101,8 @@ class EsperienzeController {
             );
             //recuper l'id della riga appena creata da utilizzare per gli inserimenti degli orari
             const idEsperienza=result.insertId;
+            //con un ciclo recupero tutti gli orari inseriti dall'utente, grazie al fatto di aver nominato in maniera simile tutti i campi degli orari
+            //se non ci sono orari inseriti non inserisco la riga per segnalare che in quel giorno o fascia oraria l'attività è chiusa
             for(let day=1;day<8;day++){
                 const matStart=req.body[`mat-start-${day}`];
                 const matEnd=req.body[`mat-end-${day}`];
@@ -177,7 +179,82 @@ class EsperienzeController {
             console.error('Errore naggiornamento esperienza:', error);
             res.status(500).json({ error: 'Ops qualcosa è andato storto' });
         }
-    }    
+    }  
+    //recupera gli orari della esperienza selezionata dall'operatore 
+    static async getOrariEsperienza(req, res){
+        try {
+            const {id}=req.params;
+            //grazie all'id posso andare a selezionare tutti i periodi relativi all'esperienza scelta
+            //con il DATE_FORMAT sistemo già la date nel formato compatibile con i campi date della form
+            //ordino i risultati in modo tale da averli ordinati già per periodi, giorni e orari
+            const [orari]=await db.query(`SELECT id,esperienza_id, giorno_settimana, ora_inizio,ora_fine, DATE_FORMAT(data_inizio_validita, '%Y-%m-%d') AS data_inizio_validita,DATE_FORMAT(data_fine_validita, '%Y-%m-%d') AS data_fine_validita
+                FROM esperienze_orari WHERE esperienza_id=? ORDER BY data_inizio_validita ASC,giorno_settimana ASC, ora_inizio ASC`,[id]);
+            res.json(orari);
+        } catch (error) {
+            console.error('Errore recupero orari:', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto' });
+        }
+    }  
+    //metodo utilizzato per il salvataggio dei periodi e degli orari delle esperienze se modificate o aggiunti di nuovi
+    static async salvaOrariEsperienza(req, res){
+        try {
+            const {id}=req.params;
+            const {data_inizio,data_fine,vecchia_data_inizio,vecchia_data_fine}=req.body;
+            if(!data_inizio || !data_fine){
+                return res.status(400).json({ error: 'Data di inizio e fine sono obbligatorie' });
+            }
+            if(data_inizio > data_fine){
+                return res.status(400).json({ error: 'Data di inizio deve essere minore della data di fine' });
+            }
+            //voglio evitare che un utente inseriscaper una o più date due orari differenti per evitare di complicare ulteriormente la gestione dei periodi
+            //quindi controllo se il periodo inserito si sovrappone ad un altro già esistente
+            //tengo conto del fatto che sia un nuovo periodo o una modifica. Se è una modifica devo escludere dal controllo il periodo che sto modificando
+            //quindi creo prima una stringa con la prima parte della questy e se nel caso è una modifica aggiungo alla condizione di selezione la parte per escludere il periodo che sto elaboorando
+            //essendo i parametri inseriti in un array semplicemente aggiungo gli altri 2 parametri con un push nell'array per aggiungerli in coda
+            let checkSovrapposizione=`SELECT id FROM esperienze_orari WHERE esperienza_id=? AND data_inizio_validita<=? AND data_fine_validita>=?`;
+            const parametri=[id, data_fine, data_inizio];
+            if(vecchia_data_fine && vecchia_data_inizio){
+                checkSovrapposizione+=` AND NOT (data_inizio_validita =? AND data_fine_validita=?)`;
+                parametri.push(vecchia_data_inizio,vecchia_data_fine);
+            }
+            //se la query di selezione restituisce risultati allora vuol dire che ci sono dei periodi che si sovrappongono e quindi blocco l'inserimento
+            const [sovrapposizioni]=await db.query(checkSovrapposizione, parametri);
+            if(sovrapposizioni.length>0){
+                return res.status(400).json({ error: 'Tutte o alcune date inserite per questo periodo sono già presenti in un altro periodo esistente'});
+            }
+            //dato che questo metodo viene usato sia per il caricamento di un nuovo periodo e sia per la modifica di uno esistente
+            //nel caso sia una modifica elimino i record esistenti dal database, così ho solo un ciclo sia se devo modificare un periodo e sia se devo inserirlo
+            //altrimenti avre dovuto creare un ciclo con una query di update per la modifica ed uno di insert per l'inserimento di un nuovo perido
+            if(vecchia_data_fine && vecchia_data_inizio){
+                await db.query(`DELETE FROM esperienze_orari WHERE esperienza_id=? AND data_inizio_validita=? and data_fine_validita=?`,[id, vecchia_data_inizio, vecchia_data_fine]);
+            }
+            //con questo ciclo vado a salvare tutti gli orari inseriti dall'utente per il periodo selezionato o per un nuovo periodo
+             for(let day=1;day<8;day++){
+                const matStart=req.body[`edit-mat-start-${day}`];
+                const matEnd=req.body[`edit-mat-end-${day}`];
+                const pomStart=req.body[`edit-pom-start-${day}`];
+                const pomEnd=req.body[`edit-pom-end-${day}`];            
+                if(matStart && matEnd){
+                    await db.query(
+                        `INSERT INTO esperienze_orari (esperienza_id,giorno_settimana,ora_inizio,ora_fine,data_inizio_validita,data_fine_validita)
+                        VALUES (?,?,?,?,?,?)`,
+                        [id, day, matStart, matEnd, data_inizio, data_fine]
+                    ); 
+                }
+                if(pomStart && pomEnd){
+                    await db.query(
+                        `INSERT INTO esperienze_orari (esperienza_id,giorno_settimana,ora_inizio,ora_fine,data_inizio_validita,data_fine_validita)
+                        VALUES (?,?,?,?,?,?)`,
+                        [id, day, pomStart, pomEnd, data_inizio, data_fine]
+                    ); 
+                }
+            }
+            res.json({messaggio:'Orari esperienza salavti correttamente'})
+        } catch (error) {
+            console.error('Errore salvataggio orari:', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto' });
+        }
+    }
     //metodo utilizzato per caricare i dati nella select dei luoghi nel form dell'inserimento nuova esperienza (id=inserimentoNuovaEsperienzaForm in dashboardAdmin.html)
     //con una semplice query di selezione estraggo tutti i luoghi unici con l'aiuto della clausola DISTINCT
     static async getLuoghi(req, res){
@@ -364,6 +441,7 @@ app.get('/api/esperienze', EsperienzeController.getEsperienze);
 app.post('/api/login', UtentiController.login);
 app.post('/api/register', UtentiController.registrazione);
 app.get('/api/esperienze/:id', EsperienzeController.getEsperienzaById);
+app.get('/api/esperienze/:id/orari', EsperienzeController.getOrariEsperienza);
 //rotte protette accessibili solo da un utente che ha fatto il login
 app.put('/api/utenti/updatepassword', verificaToken, UtentiController.aggiornaPassword);
 app.put('/api/utenti/updateName', verificaToken, UtentiController.aggiornaNome);
@@ -374,6 +452,7 @@ app.put('/api/utenti/updateRole', verificaToken, verificaAdmin, UtentiController
 app.post('/api/esperienze', verificaToken, verificaAdmin, upload.single('immagine_luogo'), EsperienzeController.creaNuovaEsperienza);
 app.get('/api/luoghi', verificaToken, verificaAdmin, EsperienzeController.getLuoghi);
 app.put('/api/esperienze/:id', verificaToken, verificaAdmin, upload.single('immagine_luogo'), EsperienzeController.updateEsperienza);
+app.post('/api/esperienze/:id/orari', verificaToken, verificaAdmin, EsperienzeController.salvaOrariEsperienza);
 
 //avvio il server
 app.listen(PORT, () => {
