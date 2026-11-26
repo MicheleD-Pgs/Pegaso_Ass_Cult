@@ -549,6 +549,138 @@ async function inserisciNuovaEsperienza(event) {
     }
 }
 
+let orariEsperienza=[];
+
+//funzione utilizzata per caricare  le esperienze nella select del form di modifica dei periodi/orari
+async function caricaSelectEsperienze() {
+    const selectExp=document.getElementById('editHourExperienceSelect');
+    const selectPeriodi=document.getElementById('editPeriodExperienceSelect');
+    const divPeriodi=document.getElementById('editPeriodExperienceSelectDiv');
+    const formOrari=document.getElementById('modificaPeriodoEsperienzaForm');
+    //recupero le esperienze tramite la relativa route
+    try {
+        const response=await fetch('/api/esperienze');
+        //se ci sono esperienze provvedo a caricarle all'interno della select creando gli oggetti option da caricare nella select
+        //utilizzando il nome dell'esperienza e il luogo come riferimento per l'utente
+        if(response.ok){
+            const esperienze=await response.json();
+            esperienze.forEach(exp=>{
+                const opt=document.createElement('option');
+                opt.value=exp.id;
+                opt.textContent=`${exp.titolo} - ${esp.luogo}`;
+                selectExp.appendChild(opt);
+            });
+        }
+        //caricate le esperienze posso inizializzare la tomselect aggiungendo una funzione per il recupero dei periodi quando viene selezionata un esperienza con l'evento onChange
+        new TomSelect('#editHourExperienceSelect',{
+            create:false,
+            sortField:{field:'text',direction:'asc'},
+            onChange:function(idEsperienza){
+            if(idEsperienza){
+                caricaPeriodiModificaEsperienza(idEsperienza);
+            }else{
+                divPeriodi.classList.add('d-none');
+                formOrari.classList.add('d-none');
+            }
+            }
+        })
+    } catch (error) {
+        console.error('Errore caricamento esperienze per modifica orari:', error);
+    }
+    selectPeriodi.addEventListener('change',mostraOrariPeriodo);
+}
+
+//quando l'operatore seleziona un esperienza questa funzione permette di recuperare e quindi inserire nella select 
+//tutti i periodi presenti per quell'esperienza o avere l'opzione per aggiungerne uno nuovo
+async function caricaPeriodiModificaEsperienza(idEsperienza) {
+    const selectPeriodi=document.getElementById('editPeriodExperienceSelect');
+    const divPeriodi=document.getElementById('editPeriodExperienceSelectDiv');
+    const formOrari=document.getElementById('modificaPeriodoEsperienzaForm');
+    //evito che il form per l'inserimento degli orari venga visualizzato finchè non viene selezionata un opzione
+    formOrari.classList.add('d-none');
+    try {
+        //recupero l'elenco dei periodi tramite la relativa route
+        const response=await fetch(`/api/esperienze/${idEsperienza}/orari`);
+        if(!response.ok){
+            throw new Error('Errore nel recupero degli orari');
+        }
+        //se tutto ok procedo ad estrapolare tutti i periodi unici questo perchè nel database salvo una riga per giornata del periodo che ha orari di apertura
+        //evito così di visualizzare più volte la stessa opzione
+        //Per poter salvare gli orari li concateno come stringa. Così creo valori unici all'interno dell'array
+        orariEsperienza=await response.json();
+        const periodi=[];
+        orariEsperienza.forEach(periodo=>{
+            const datePeriodo=`${periodo.data_inizio_validita}&${periodo.data_fine_validita}`;
+            if(!periodi.includes(datePeriodo)){
+                periodi.push(datePeriodo);
+            }
+        });
+        //quindi carico i vari periodi nella select andando a dividere con split il contenuto di ogni elemento dell'array
+        //estrapolando le date di inizio e fine periodo e formattandole per l'output con toLocaleDateString
+        selectPeriodi.innerHTML='<option value="">Seleziona un periodo...</option>';
+        periodi.forEach(periodo=>{
+            const [dataInizio,dataFine]=periodo.split('&');
+            const start=new Date(dataInizio).toLocaleDateString('it-IT');
+            const end=new Date(dataFine).toLocaleDateString('it-IT');
+            const opt=document.createElement('option');
+                opt.value=periodo;
+                opt.textContent=`${start} - ${end}`;
+                selectPeriodi.appendChild(opt);
+        });
+        //infine per permettere l'inserimento di un nuovo periodo aggiungo un opzione apposita per segnalare al metodo di creazione che è un nuovo periodo
+        const optNewPeriod=document.createElement('option');
+        optNewPeriod.value='NUOVO';
+        optNewPeriod.textContent=`Aggiungi un nuovo periodo`;
+        selectPeriodi.appendChild(optNewPeriod);
+        divPeriodi.classList.remove('d-none');
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+
+async function mostraOrariPeriodo() {
+    const periodo=document.getElementById('editPeriodExperienceSelect').value;
+    const formOrari=document.getElementById('modificaPeriodoEsperienzaForm');
+    //tengo nascosto il form degli orari fintanto che non viene selezionato un periodo dall'elenco a discesa
+    if(!periodo){
+        formOrari.classList.add('d-none');
+        return;
+    }
+    //per sicurezza azzero il form, avendo scelto di non inserire la riga se l'esporienza è chiusa in quel giorno potrebbero essere visualizzati dei dati errati quando si cambia il periodo
+    formOrari.reset();
+    //controllo se l'utente vuole inserire degli orari per un nuovo periodo. In quel caso non devo inizializzare i cvampi del form con valori precedenti essendo un nuovo inserimento
+    if(valore!=='NUOVO'){
+        //procedo quindi a caricare i valori preesistenti per il periodo selezionato
+        const [dataInizio, dataFine]=periodo.split('&');
+        document.getElementById('startDateEditExperience').value=dataInizio;
+        document.getElementById('endDateEditExperience').value=dataFine;
+        const orariPeriodo=orariEsperienza.filter(per=>per.data_inizio_validita===dataInizio && per.data_fine_validita===dataFine);
+        orariPeriodo.forEach(orari=>{
+            //utilizzo lo slice perchè mariaDB salva l'orario come es 09:00:00 gli ultimi 2 zeri però non li posso inserire nel campo come input e quindi li rimuovo salla stringa
+            const start=orari.ora_inizio.slice(0,5);
+            const end=orari.ora_fine.slice(0,5);
+            const fasciaOraria="";
+            //a seconda dell'orario di inizio inserisco l'orario nell'input per la mattina o il pomeriggio
+            if(start<'13:00'){
+                fasciaOraria='mat';
+            }else{
+                fasciaOraria='pom';
+            }
+            //con il querySelector rieso a selezionare i campi corretti per l'orario formando la stringa del nome dai vari dati recuperati dal db e vi inserisco il valore orario
+            formOrari.querySelector(`[name="edit-${fasciaOraria}-start-${orari.giorno_settimana}]`).value=start;
+            formOrari.querySelector(`[name="edit-${fasciaOraria}-end-${orari.giorno_settimana}]`).value=end;
+        })
+    }
+    //appena pronto visualizzo il form
+    formOrari.classList.remove('d-none');
+}
+
+//questa funzione permette di salvare nel db il periodo dell'esperienza compilato dall'operatore
+async function salvaOrariPeriodoEsperienza(event) {
+    //TODO creare la funzione per salvare gli orari
+}
+
 //controllo della barra di navigazione ogni volta che il sito viene visitato
 document.addEventListener('DOMContentLoaded', () => {
     aggiornaBarraNavigazione();
