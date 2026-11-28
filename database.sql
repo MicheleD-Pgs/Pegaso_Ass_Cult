@@ -42,15 +42,6 @@ CREATE TABLE elementi_catalogo(
     FOREIGN KEY (esperienze_id) REFERENCES esperienze(id) ON DELETE CASCADE
 );
 
--- Tabella delle mostre ed eventi del museo
-CREATE TABLE mostre(
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    titolo VARCHAR(150) NOT NULL,
-    descrizione TEXT,
-    data_inizio DATE,
-    data_fine DATE,
-    posti_max INT NOT NULL
-);
 
 -- Tabella per la raccolta e gestione delle prenotazioni
 CREATE TABLE prenotazioni(
@@ -74,7 +65,7 @@ CREATE TABLE feedback(
     FOREIGN KEY (id_utente) REFERENCES utenti(id) ON DELETE CASCADE,
     FOREIGN KEY (id_mostra) REFERENCES mostre(id) ON DELETE CASCADE
 );
-
+-- Tabella per la raccolta degli orari per periodi delle esperienze
 CREATE TABLE esperienze_orari (
     id INT AUTO_INCREMENT PRIMARY KEY,
     esperienza_id INT NOT NULL,
@@ -85,3 +76,13 @@ CREATE TABLE esperienze_orari (
     data_fine_validita DATE NOT NULL,
     FOREIGN KEY (esperienza_id) REFERENCES esperienze(id) ON DELETE CASCADE
 );
+-- Tabella per inserire ciò che ogni esperienza ha da offrire
+CREATE TABLE catalogo(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    esperienza_id INT NOT NULL,
+    titolo VARCHAR(150) NOT NULL,
+    descrizione TEXT NOT NULL,
+    immagine VARCHAR(255) NOT NULL,
+    FOREIGN KEY (esperienza_id) REFERENCES esperienze(id) ON DELETE CASCADE
+);
+

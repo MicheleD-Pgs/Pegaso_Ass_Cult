@@ -39,6 +39,8 @@ async function caricaPagina(pagina) {
             caricaUtentiSelectDashboardAdmin();
             inizializzaFormNuovaEsperienza();
             caricaEsperienzeSelectModifica();
+            caricaSelectEsperienze();
+            caricaSelectEsprienzePerCatalogo();
         }
     } catch (error) {
         console.error("Errore: ", error);
@@ -567,7 +569,7 @@ async function caricaSelectEsperienze() {
             esperienze.forEach(exp=>{
                 const opt=document.createElement('option');
                 opt.value=exp.id;
-                opt.textContent=`${exp.titolo} - ${esp.luogo}`;
+                opt.textContent=`${exp.titolo} - ${exp.luogo}`;
                 selectExp.appendChild(opt);
             });
         }
@@ -588,6 +590,7 @@ async function caricaSelectEsperienze() {
         console.error('Errore caricamento esperienze per modifica orari:', error);
     }
     selectPeriodi.addEventListener('change',mostraOrariPeriodo);
+    formOrari.addEventListener('submit', salvaOrariPeriodoEsperienza);
 }
 
 //quando l'operatore seleziona un esperienza questa funzione permette di recuperare e quindi inserire nella select 
@@ -650,7 +653,7 @@ async function mostraOrariPeriodo() {
     //per sicurezza azzero il form, avendo scelto di non inserire la riga se l'esporienza è chiusa in quel giorno potrebbero essere visualizzati dei dati errati quando si cambia il periodo
     formOrari.reset();
     //controllo se l'utente vuole inserire degli orari per un nuovo periodo. In quel caso non devo inizializzare i cvampi del form con valori precedenti essendo un nuovo inserimento
-    if(valore!=='NUOVO'){
+    if(periodo!=='NUOVO'){
         //procedo quindi a caricare i valori preesistenti per il periodo selezionato
         const [dataInizio, dataFine]=periodo.split('&');
         document.getElementById('startDateEditExperience').value=dataInizio;
@@ -660,7 +663,7 @@ async function mostraOrariPeriodo() {
             //utilizzo lo slice perchè mariaDB salva l'orario come es 09:00:00 gli ultimi 2 zeri però non li posso inserire nel campo come input e quindi li rimuovo salla stringa
             const start=orari.ora_inizio.slice(0,5);
             const end=orari.ora_fine.slice(0,5);
-            const fasciaOraria="";
+            let fasciaOraria="";
             //a seconda dell'orario di inizio inserisco l'orario nell'input per la mattina o il pomeriggio
             if(start<'13:00'){
                 fasciaOraria='mat';
@@ -668,8 +671,8 @@ async function mostraOrariPeriodo() {
                 fasciaOraria='pom';
             }
             //con il querySelector rieso a selezionare i campi corretti per l'orario formando la stringa del nome dai vari dati recuperati dal db e vi inserisco il valore orario
-            formOrari.querySelector(`[name="edit-${fasciaOraria}-start-${orari.giorno_settimana}]`).value=start;
-            formOrari.querySelector(`[name="edit-${fasciaOraria}-end-${orari.giorno_settimana}]`).value=end;
+            formOrari.querySelector(`[name="edit-${fasciaOraria}-start-${orari.giorno_settimana}"]`).value=start;
+            formOrari.querySelector(`[name="edit-${fasciaOraria}-end-${orari.giorno_settimana}"]`).value=end;
         })
     }
     //appena pronto visualizzo il form
@@ -678,8 +681,99 @@ async function mostraOrariPeriodo() {
 
 //questa funzione permette di salvare nel db il periodo dell'esperienza compilato dall'operatore
 async function salvaOrariPeriodoEsperienza(event) {
-    //TODO creare la funzione per salvare gli orari
+    event.preventDefault();
+    const alertDashAdmin=document.getElementById('dashboardAdminAlert');
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+    const idEsperienza=document.getElementById('editHourExperienceSelect').value;
+    const periodoScelto=document.getElementById('editPeriodExperienceSelect').value;
+    const form=document.getElementById('modificaPeriodoEsperienzaForm');
+    const datiInput=Object.fromEntries(new FormData(form));
+    //controllo se stiamo facendo un nuovo inserimento o una modifica di periodo
+    //se è una modifica devo tenere traccia di quale periodo deve modificare
+    if(periodoScelto!=='NUOVO'){
+        const [dataInizioOld, dataFineOld]=periodoScelto.split('&');
+        datiInput.vecchia_data_inizio=dataInizioOld;
+        datiInput.vecchia_data_fine=dataFineOld;
+    }
+    try {
+        const response=await fetch(`/api/esperienze/${idEsperienza}/orari`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json','Authorization':`Bearer ${datiUtente.token}`},
+            body: JSON.stringify(datiInput)
+        });
+        const dati=await response.json();
+        if(response.ok){
+            alertDashAdmin.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
+            //aggiorno l'elenco dei periodo nell'elenco a discesa
+            caricaPeriodiModificaEsperienza(idEsperienza);
+        }else{
+            alertDashAdmin.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
+        }
+    } catch (error) {
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto.</div>`;
+    }
 }
+//funzione che carica le esperienze nella select per la selezione delle esperienze per l'inserimento di elementi nel catalogo
+async function caricaSelectEsprienzePerCatalogo() {
+    const selectExp=document.getElementById('addItemExperienceSelect');
+    const form=document.getElementById('inserisciItemEsperienzaForm');
+    try {
+        //recupero tutte le esperienze e con un forEach le carico all'interno della tom select
+        const response=await fetch('/api/esperienze');
+        const esperienze=await response.json();
+        esperienze.forEach(exp=>{
+            const opt=document.createElement('option');
+            opt.value=exp.id;
+            opt.textContent=`${exp.titolo} - ${exp.luogo}`;
+            selectExp.appendChild(opt);
+        });
+        //inizializzo la tomselect aggiungendo nella onChange il cambio di visualizzazione del form di inserimento se viene selezionata un esperienza o meno
+        new TomSelect('#addItemExperienceSelect',{
+            create:false,
+            sortField:{field:'text',direction:'asc'},
+            onChange:function(idEsperienza){
+            if(idEsperienza){
+                form.classList.remove('d-none');
+            }else{
+                form.classList.add('d-none');
+                form.reset();
+            }
+            }
+        })
+            
+    } catch (error) {
+        console.error('Errore caricamento esperienze per catalogo:', error);
+    }
+    //aggiungo il listener per l'evento submit del form per l'inserimento dell'item a catalogo
+    form.addEventListener('submit', inserisciItemCatalogo);
+}
+//funzione che permette di caricare un elemento a catalog per l'esperienza selzionata
+async function inserisciItemCatalogo(event) {
+    event.preventDefault();
+    const alertDashAdmin=document.getElementById('dashboardAdminAlert');
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+    const idEsperienza=document.getElementById('addItemExperienceSelect').value;    
+    const form=document.getElementById('inserisciItemEsperienzaForm');
+    const formData=new FormData(form);
+    //dopo aver recuperato i dati dal form li trasmetto tramite la realtiva rotta al metodo del controller per il salvataggio nel db
+    try {
+        const response=await fetch(`/api/esperienze/${idEsperienza}/catalogo`, {
+            method: 'POST',
+            headers: {'Authorization':`Bearer ${datiUtente.token}`},
+            body: formData
+        });
+        const dati=await response.json();
+        if(response.ok){
+            alertDashAdmin.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
+            form.reset();            
+        }else{
+            alertDashAdmin.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
+        }
+    } catch (error) {
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+    }
+}
+
 
 //controllo della barra di navigazione ogni volta che il sito viene visitato
 document.addEventListener('DOMContentLoaded', () => {

@@ -430,6 +430,36 @@ class UtentiController {
     }
 }
 
+//Controller catalogo
+class CatalogoController{
+    //metodo che mi permete di recuperare tutto il catalogo delle attività/opere relative ad un esperienza
+    static async getItemEsperienza(req, res){
+        try {
+            const {id}=req.params;
+            const [items]=await db.query('SELECT * FROM catalogo WHERE esperienza_id=? ORDER BY id ASC', [id]);
+            res.json(items);
+        } catch (error) {
+            console.error('Errore nel recupero del catalogo:', error);
+            res.status(500).json({error:'Ops qualcosa è andato storto'});
+        }
+    }
+    static async inserisciItemCatalogo(req,res){
+        try {
+            const {id}=req.params;
+            const {titolo,descrizione}=req.body;            
+            if(!req.file || !titolo || ! descrizione ){
+                return res.status(400).json({error: 'Tutti i campi sono obbligatori'});
+            }
+            const immagine=req.file.filename;
+            await db.query(`INSERT INTO catalogo (esperienza_id,titolo,descrizione,immagine) VALUES (?,?,?,?)`,[id,titolo.trim(),descrizione.trim(), immagine]);
+            res.status(201).json({messaggio:'Elemento aggiunto al catalogo'});
+        } catch (error) {
+            console.error('Errore inserimento elemento nel catalogo:', error);
+            res.status(500).json({error:'Ops qualcosa è andato storto'});
+        }
+    }
+}
+
 //--- ROUTES
 
 // per la verifica di funzionamento del server
@@ -442,6 +472,7 @@ app.post('/api/login', UtentiController.login);
 app.post('/api/register', UtentiController.registrazione);
 app.get('/api/esperienze/:id', EsperienzeController.getEsperienzaById);
 app.get('/api/esperienze/:id/orari', EsperienzeController.getOrariEsperienza);
+app.get('/api/esperienze/:id/catalogo', CatalogoController.getItemEsperienza);
 //rotte protette accessibili solo da un utente che ha fatto il login
 app.put('/api/utenti/updatepassword', verificaToken, UtentiController.aggiornaPassword);
 app.put('/api/utenti/updateName', verificaToken, UtentiController.aggiornaNome);
@@ -453,6 +484,7 @@ app.post('/api/esperienze', verificaToken, verificaAdmin, upload.single('immagin
 app.get('/api/luoghi', verificaToken, verificaAdmin, EsperienzeController.getLuoghi);
 app.put('/api/esperienze/:id', verificaToken, verificaAdmin, upload.single('immagine_luogo'), EsperienzeController.updateEsperienza);
 app.post('/api/esperienze/:id/orari', verificaToken, verificaAdmin, EsperienzeController.salvaOrariEsperienza);
+app.post('/api/esperienze/:id/catalogo', verificaToken, verificaAdmin, upload.single('immagine_catalogo'), CatalogoController.inserisciItemCatalogo);
 
 //avvio il server
 app.listen(PORT, () => {
