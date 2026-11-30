@@ -774,6 +774,84 @@ async function inserisciItemCatalogo(event) {
     }
 }
 
+//funzione per la generazione della pagina di dettaglio dell'esperienza
+async function generaPaginaDettaglioEsperienza(id) {
+    const [resPage, resExp, resHour, resCat]=await Promise.all([
+        fetch('experienceDetail.html'),
+        fetch(`/api/esperienze/${id}`),
+        fetch(`/api/esperienze/${id}/orari`),
+        fetch(`/api/esperienze/${id}/catalogo`)
+    ]);
+    appContainer.innerHTML=await resPage.text();
+    const exp=await resExp.json();
+    const hour=await resHour.json();
+    let htmlDescrizioneExp=`<div class="col-md-6"><img src="images/${exp.immagine_luogo}" class="img-fluid rounded" alt="${exp.titolo}"></div>
+    <div class="col-md-6"><h2>${exp.titolo}</h2><h6>${exp.descrizione}</h6></div><h2>Quando visitarci</h2>`;
+    const experienceDescription=document.getElementById('experienceDescription');
+    experienceDescription.innerHTML=htmlDescrizioneExp;
+    const nomiGiorni=['', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+    let htmlOrari="";
+    if(hour.length>0){
+        let period="";
+        let classActive="active";
+        let rigaOraIncompleta=false;
+        hour.forEach(range=>{            
+            if(period!==`${range.data_inizio_validita}&${range.data_fine_validita}`){
+                if(period!==""){
+                    if(rigaOraIncompleta){
+                        htmlOrari+=`<td>Chiuso</td></tr>`;
+                        rigaOraIncompleta=false;
+                    }
+                    htmlOrari+=`</tbody></table></div>`;
+                }
+                period=`${range.data_inizio_validita}&${range.data_fine_validita}`;
+                const inizio=new Date(range.data_inizio_validita).toLocaleDateString('it-IT');
+                const fine=new Date(range.data_fine_validita).toLocaleDateString('it-IT');
+                htmlOrari+=`<div class="carousel-item ${classActive}"><h1>Periodo dal ${inizio} al ${fine}</h1>`;
+                classActive="";                       
+                htmlOrari+=`<table class="table"><thead>
+                <tr><th scope="col">Giorno</th><th scope="col">Mattina</th><th scope="col">Pomeriggio</th></tr></thead><tbody>`;
+            }      
+                const start= range.ora_inizio.slice(0,5);
+                const end= range.ora_fine.slice(0,5);
+                const giorno=range.giorno_settimana;
+                if(start<'13:00'){
+                    if(rigaOraIncompleta){
+                        htmlOrari+=`<td>Chiuso</td></tr>`;
+                    }                    
+                    htmlOrari+=`<tr><td scope="row">${nomiGiorni[giorno]}</td><td>${start}-${end}</td>`;
+                    rigaOraIncompleta=true;
+                }else{
+                     if(rigaOraIncompleta){
+                        htmlOrari+=`<td>${start}-${end}</td></tr>`;
+                        rigaOraIncompleta=false;
+                    }                    
+                    htmlOrari+=`<tr><td scope="row">${nomiGiorni[giorno]}</td><td>Chiuso</td><td>${start}-${end}</td></tr>`;
+                }
+                
+        });  
+        if(rigaOraIncompleta){
+            htmlOrari+=`<td>Chiuso</td></tr>`;
+        } 
+        htmlOrari+=`</tbody></table></div>`;
+        const orariCarousel=document.getElementById('hoursCarouselSlides');
+        orariCarousel.innerHTML=htmlOrari;     
+    }    
+    if(resCat.ok){
+        const cat=await resCat.json();
+        if(cat.length>0){
+            let htmlCat="";
+            cat.forEach(item=>{
+                htmlCat+=`<div class="carousel-item">
+                <img src="images/${item.immagine}" class="d-block w-100" alt="${item.titolo}"></div>
+                <div><h5>${item.titolo}</h5><p>${item.descrizione}</p></div></div>`;
+            });
+            const catCarousel=document.getElementById('catalogeCarouselItems');
+            catCarousel.innerHTML=htmlCat;
+        }
+    }
+}
+
 
 //controllo della barra di navigazione ogni volta che il sito viene visitato
 document.addEventListener('DOMContentLoaded', () => {
