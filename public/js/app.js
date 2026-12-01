@@ -71,7 +71,7 @@ async function caricaEsperienze() {
                     <h2>${esp.titolo}</h2>               
                     <p class="card-text">${esp.descrizione}</p>                    
                     <div class="text-center">
-                        <button type="button" class="btn btn-dark" onclick="apriDettaglioEsperienza(${esp.id})">Scopri e prenota</button>
+                        <button type="button" class="btn btn-dark" onclick="generaPaginaDettaglioEsperienza(${esp.id})">Scopri e prenota</button>
                     </div>
                 </div>
             </div></div>`;
@@ -776,6 +776,9 @@ async function inserisciItemCatalogo(event) {
 
 //funzione per la generazione della pagina di dettaglio dell'esperienza
 async function generaPaginaDettaglioEsperienza(id) {
+    try {
+        //recupero le info necessarie alla creazione della pagina dalle varie rotte
+        //recupero anche la pagina in cui iniettare il codice
     const [resPage, resExp, resHour, resCat]=await Promise.all([
         fetch('experienceDetail.html'),
         fetch(`/api/esperienze/${id}`),
@@ -785,17 +788,23 @@ async function generaPaginaDettaglioEsperienza(id) {
     appContainer.innerHTML=await resPage.text();
     const exp=await resExp.json();
     const hour=await resHour.json();
+    //inizio con la creazione della pagina partendo dalle info dell'esperienza
     let htmlDescrizioneExp=`<div class="col-md-6"><img src="images/${exp.immagine_luogo}" class="img-fluid rounded" alt="${exp.titolo}"></div>
     <div class="col-md-6"><h2>${exp.titolo}</h2><h6>${exp.descrizione}</h6></div><h2>Quando visitarci</h2>`;
     const experienceDescription=document.getElementById('experienceDescription');
     experienceDescription.innerHTML=htmlDescrizioneExp;
+    //procedo quindi alla creazione della parte degli orari
+    //per comodità creo un array con i nomi dei giorni. Avendo scelto lunedì come numero 1 lascio l'id 0 vuoto
     const nomiGiorni=['', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
     let htmlOrari="";
+    //per la visualizzazione creo un bootstrap carousel con i vari periodi in ogni slide
     if(hour.length>0){
-        let period="";
-        let classActive="active";
-        let rigaOraIncompleta=false;
-        hour.forEach(range=>{            
+        let period="";//variabile di controllo per verificare quando sto leggendo un nuovo periodo e quindi creare una nuova 'slide' del carousel
+        let classActive="active"; //mi serve per selezionare la prima fascia oraria come attiva per la visualizzazione nel carousel
+        let rigaOraIncompleta=false; //variabile di controllo per capire se la riga è completa o meno questo perchè quando chiusa l'esperienza non c'è una riga in database
+        //quindi inizio a creare la tabella ciclando gli orari raccolti dal db
+        hour.forEach(range=>{ 
+            //quando il periodo cambia creo una nuova slide del carousel con una tabella orari relativa          
             if(period!==`${range.data_inizio_validita}&${range.data_fine_validita}`){
                 if(period!==""){
                     if(rigaOraIncompleta){
@@ -811,10 +820,12 @@ async function generaPaginaDettaglioEsperienza(id) {
                 classActive="";                       
                 htmlOrari+=`<table class="table"><thead>
                 <tr><th scope="col">Giorno</th><th scope="col">Mattina</th><th scope="col">Pomeriggio</th></tr></thead><tbody>`;
-            }      
+            }    
+                //estraggo gli orari rimuovendo gli ultimi 2 zeri dall'orario derivante dal db (da 09:00:00 lo trasformo con lo slice in 09:00)  
                 const start= range.ora_inizio.slice(0,5);
                 const end= range.ora_fine.slice(0,5);
                 const giorno=range.giorno_settimana;
+                //gestisco la creazione della riga a seconda se l'orario è di mattina o pomeriggio
                 if(start<'13:00'){
                     if(rigaOraIncompleta){
                         htmlOrari+=`<td>Chiuso</td></tr>`;
@@ -825,8 +836,9 @@ async function generaPaginaDettaglioEsperienza(id) {
                      if(rigaOraIncompleta){
                         htmlOrari+=`<td>${start}-${end}</td></tr>`;
                         rigaOraIncompleta=false;
-                    }                    
+                    } else{                   
                     htmlOrari+=`<tr><td scope="row">${nomiGiorni[giorno]}</td><td>Chiuso</td><td>${start}-${end}</td></tr>`;
+                    }
                 }
                 
         });  
@@ -837,19 +849,96 @@ async function generaPaginaDettaglioEsperienza(id) {
         const orariCarousel=document.getElementById('hoursCarouselSlides');
         orariCarousel.innerHTML=htmlOrari;     
     }    
+    //in questa parte invece gestisco la generazione del codice per la visualizzazione di un eventuale catalogo
+    //qui creo un secondo carousel con ogni slide contenente immagine titolo e descrizione dell'item a catalogo relativo all'esperienza
     if(resCat.ok){
         const cat=await resCat.json();
         if(cat.length>0){
             let htmlCat="";
-            cat.forEach(item=>{
-                htmlCat+=`<div class="carousel-item">
-                <img src="images/${item.immagine}" class="d-block w-100" alt="${item.titolo}"></div>
+            cat.forEach((item, index)=>{
+                const active = index === 0 ? 'active' : '';
+                htmlCat+=`<div class="carousel-item ${active}">
+                <img src="images/${item.immagine}" class="d-block w-100" alt="${item.titolo}">
                 <div><h5>${item.titolo}</h5><p>${item.descrizione}</p></div></div>`;
             });
             const catCarousel=document.getElementById('catalogeCarouselItems');
             catCarousel.innerHTML=htmlCat;
         }
     }
+    } catch (error) {
+        appContainer.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+    }
+}
+// funzione utilizzata per la creazione del calendario per effettuare la prenotazione dell'esperienza
+async function caricaCalendarioPrenotazione(idEsperienza) {
+    const response=await fetch(`/api/esperienze/${idEsperienza}/orari`);
+    if(!response.ok){
+        return;
+    }
+    //recupero tutti i periodi disponibili per l'esperienza
+    const orari=await response.json();
+    //uso questa funzione per formattare la data, dato che flatpickr restituisce oggetti date (quindi con giorno, orario ecc..)
+    //mentre nel database le date sono salvate nel formato "YY-MM-DD"
+    function formattaData(data){
+        const anno=data.getFullYear();
+        const mese=String(data.getMonth()+1).padStart(2,'0');
+        const giorno=String(data.getDate()).padStart(2,'0');
+        return `${anno}-${mese}-${giorno}`;
+    }
+    //funzione che utilizzp per controllare se la data è disponibile o meno
+    //nessuna riga ritornata=>data non disponibile
+    function fasceOrariePerData(data){
+        const dataStr=formattaData(data);
+        const giornoDb=data.getDay()===0 ? 7 :data.getDay();
+        return orari.filter(hour=>
+            dataStr>=hour.data_inizio_validita && dataStr<=hour.data_fine_validita && hour.giorno_settimana===giornoDb);
+        
+    }
+    flatpickr('#bookingCalendar',{
+        inline:true, //impostato su vero mostra il calendario sulla pagina senza altra azioni
+        locale: 'it',
+        minDate: 'today', //faccio partire le date disponibili dalla data di oggi
+        enable:[ //mi permette di abilitare le date che sono disponibili con l'uso della funzione fasceOrariePerData
+            function(date){
+                return fasceOrariePerData(date).length>0
+            }
+        ],
+        onChange: function(selectedDates){
+            if(selectedDates.length>0){
+                const fasceOrarie=fasceOrariePerData(selectedDates[0]);
+                creazioneSlotOrari(fasceOrarie, formattaData(selectedDates[0]))
+            }
+        }
+    });
+}
+//funzione per la creazione dei pulsanti per la selezione dell'orario di ingresso dopo aver selezionato una data disponiblie nella pagina di prenotazione
+function creazioneSlotOrari(fasceOrarie, data) {
+    const hourContainer=document.getElementById('bookingHour');
+    hourContainer.innerHTML='';
+    //creo gli orari di ingresso per ogni fascia oraria disponibile
+    fasceOrarie.forEach(fascia=>{
+        //trasformo gli orari in valori numerici di ora e minuti per semplificare la creazione degli orari di ingresso
+        //lavorando come fossero minuti riesco a ciclare più facilmente per la creazione dei pulsanti ogni mezz'ora
+        const [oraStart,minutiStart]=fascia.ora_inizio.split(':').map(Number);
+        const [oraEnd,minutiEnd]=fascia.ora_fine.split(':').map(Number);
+        const oraInizioMinuti=oraStart*60+minutiStart;
+        const oraFineMinuti=oraEnd*60+minutiEnd;
+        //fatta la conversione in minuti procedo alla creazione di un pulsante per ogni mezz'ora
+        //l'ultimo pulsante creato è mezz'ora prima l'orario di chiusura
+        for(let min=oraInizioMinuti; min<=oraFineMinuti-30; min+=30){
+            const ora=String(Math.floor(min/60)).padStart(2,'0');
+            const minuti=String(min%60).padStart(2,'0');
+            const orarioButton=`${ora}:${minuti}`;
+            const button=document.createElement('button');
+            button.type='button';
+            button.className='btn btn-outline-dark';
+            button.textContent=orarioButton;
+            button.onclick=()=>selezioneSlot(button, data, orarioButton);
+            hourContainer.appendChild(button);
+        }
+    })
+    document.getElementById('bookingHourDiv').classList.remove('d-none');
+    
 }
 
 

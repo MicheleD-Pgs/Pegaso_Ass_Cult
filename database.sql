@@ -47,11 +47,13 @@ CREATE TABLE elementi_catalogo(
 CREATE TABLE prenotazioni(
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_utente INT,
-    id_mostra INT,
+    id_esperienza INT,
+    data_visita DATE NOT NULL,
+    ora_visita TIME NOT NULL,
+    numero_biglietti INT NOT NULL DEFAULT 1,
     data_prenotazione DATETIME DEFAULT CURRENT_TIMESTAMP,
-    numero_biglietti INT NOT NULL,
     FOREIGN KEY (id_utente) REFERENCES utenti(id) ON DELETE CASCADE,
-    FOREIGN KEY (id_mostra) REFERENCES mostre(id) ON DELETE CASCADE
+    FOREIGN KEY (id_esperienza) REFERENCES esperienze(id) ON DELETE CASCADE
 );
 
 -- Tabella per la raccolta dei feedback dei visitatori

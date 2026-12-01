@@ -460,6 +460,10 @@ class CatalogoController{
     }
 }
 
+class PrenotazioniController{
+    
+}
+
 //--- ROUTES
 
 // per la verifica di funzionamento del server
