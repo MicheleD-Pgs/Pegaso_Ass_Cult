@@ -30,6 +30,7 @@ async function caricaPagina(pagina) {
                 //aggiungo i listener per i form di aggiornamento nome e password
                 document.getElementById('passwordUpdateForm').addEventListener('submit', aggiornaPassword);
                 document.getElementById('nomeCognomeUpdateForm').addEventListener('submit', aggiornaNome);
+                mostraPrenotazioniUtente();
             }else{
                 //istruzione inserita per evitare che si forzi l'apertura della dashboard se non si è loggati
                 caricaPagina('home');
@@ -865,6 +866,8 @@ async function generaPaginaDettaglioEsperienza(id) {
             catCarousel.innerHTML=htmlCat;
         }
     }
+    const experienceReservation=document.getElementById('experienceReservation');
+    experienceReservation.innerHTML=`<button class="btn btn-dark" onclick="caricaPaginaPrenotazione(${exp.id})">Prenota ora</button>`
     } catch (error) {
         appContainer.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
     }
@@ -906,13 +909,14 @@ async function caricaCalendarioPrenotazione(idEsperienza) {
         onChange: function(selectedDates){
             if(selectedDates.length>0){
                 const fasceOrarie=fasceOrariePerData(selectedDates[0]);
-                creazioneSlotOrari(fasceOrarie, formattaData(selectedDates[0]))
+                creazioneSlotOrari(fasceOrarie, formattaData(selectedDates[0]),idEsperienza)
             }
         }
     });
 }
 //funzione per la creazione dei pulsanti per la selezione dell'orario di ingresso dopo aver selezionato una data disponiblie nella pagina di prenotazione
-function creazioneSlotOrari(fasceOrarie, data) {
+function creazioneSlotOrari(fasceOrarie, data, idEsperienza) {
+    document.getElementById('bookingConfirmDiv').classList.add('d-none');
     const hourContainer=document.getElementById('bookingHour');
     hourContainer.innerHTML='';
     //creo gli orari di ingresso per ogni fascia oraria disponibile
@@ -933,13 +937,118 @@ function creazioneSlotOrari(fasceOrarie, data) {
             button.type='button';
             button.className='btn btn-outline-dark';
             button.textContent=orarioButton;
-            button.onclick=()=>selezioneSlot(button, data, orarioButton);
+            button.onclick=()=>selezioneSlot(button,idEsperienza, data, orarioButton);
             hourContainer.appendChild(button);
         }
     })
     document.getElementById('bookingHourDiv').classList.remove('d-none');
     
 }
+//dato che per salvare la prenotazione ho bisogno che l'utente sia loggato, per come è strutturata l'applicazione
+//bisognerebbe fare in modo di salvare lo stato dellla prenotazione dopo aver fatto la selezione senza login
+//ho deciso di far fare prima il login all'utente prima di procedere con la prenotazione così da risolvere il problema con questa funzione
+async function caricaPaginaPrenotazione(idEsperienza) {
+    const utente=localStorage.getItem('utenteMuseo');
+    //se l'utente non è loggato allora gli faccio fare il login altrimenti procedo con la pagina di prenotazione
+    if(!utente){
+        await caricaPagina('login');
+        document.getElementById('login-alert').innerHTML=`<div class="alert alert-warning">Devi fare il login per effettuare una prenotazione</div>`;
+        return;
+    }
+    const response=await fetch('booking.html');
+    appContainer.innerHTML=await response.text();
+    caricaCalendarioPrenotazione(idEsperienza);
+}
+//funzione che gestisce la parte dei pulsanti degli orari nella pagina di prenotazione
+function selezioneSlot(button,idEsperienza, data, orario){
+    const buttons=document.querySelectorAll('#bookingHour button');
+    //ogni volta che viene selezionato un pulsante orario cambio il formato del pulsante
+    //metto nello stato di default non cliccato prima tutti i pulsanti
+    buttons.forEach(btn=>{
+        btn.classList.remove('btn-dark');
+        btn.classList.add('btn-outline-dark');
+    });
+    //e quindi poi cambio la formattazione solo al pulsante prenmuto
+    button.classList.add('btn-dark');
+    button.classList.remove('btn-outline-dark');
+    //quindi creo dinamicamente il pulsante di conferma in modo da passare tutte le info che servono per la prenotazione
+    const confirmDiv=document.getElementById('bookingConfirmDiv');    
+    confirmDiv.innerHTML=`<button type="button" class="btn btn-dark" 
+    onclick="salvaPrenotazione(${idEsperienza},'${data}','${orario}')">Conferma prenotazione</button>`;
+    confirmDiv.classList.remove('d-none');
+}
+//funzione che richiama che permette di passare i dati al metodo per il salvataggio in db
+async function salvaPrenotazione(idEsperienza, data, orario) {
+    const alert=document.getElementById('bookingAlert');
+    const nTicket=document.getElementById('ticketNumber').value;
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+    //invio i dati al metodo per il salvataggio in db
+    try {
+        const response=await fetch(`/api/prenotazioni/`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json','Authorization':`Bearer ${datiUtente.token}`},
+            body: JSON.stringify({
+                id_esperienza: idEsperienza,
+                data_visita: data,
+                ora_visita:orario,
+                numero_biglietti: nTicket
+            })
+        });
+        const dati=await response.json();
+        if(response.ok){
+            alert.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`; 
+            document.getElementById('bookingConfirmDiv').classList.add('d-none');  
+        }else{
+            alert.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
+        }
+    } catch (error) {
+        alert.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+    }
+}
+
+async function mostraPrenotazioniUtente() {
+    const elencoPrenotazioni=document.getElementById('elencoPrenotazioni');
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+    let listPrenotazioniHTML=`<table class="table">
+        <thead>
+            <tr>
+            <th scope="col">#</th>
+            <th scope="col">Data prenotazione</th>
+            <th scope="col">Ora prenotazione</th>
+            <th scope="col">Numero biglietti</th>
+            <th scope="col">Titolo</th>
+            <th scope="col">Luogo</th>
+            </tr>
+        </thead><tbody>`;
+    try {
+        //recupero tutte le prenotazioni e con un forEach le carico visualizzo a video
+        const response=await fetch('/api/prenotazioni/mie',{headers: {'Authorization':`Bearer ${datiUtente.token}`}});
+        if(!response.ok){
+            throw new Error('Errore nel recupero prenotazioni');
+        }
+        const prenotazioni=await response.json();
+        if(prenotazioni.length===0){
+            return;
+        }
+        let i=1;
+        prenotazioni.forEach(pren=>{
+            const data=new Date(pren.data_visita).toLocaleDateString('it-IT');
+            const ora=pren.ora_visita.slice(0, 5);
+            listPrenotazioniHTML+=`<tr><th scope="row">${i}</th>
+            <td>${data}</td>
+            <td>${ora}</td>
+            <td>${pren.numero_biglietti}</td>
+            <td>${pren.titolo}</td>
+            <td>${pren.luogo}</td></tr>`;
+            i++;
+        });   
+        listPrenotazioniHTML+=`</tbody></table>`;     
+        elencoPrenotazioni.innerHTML=listPrenotazioniHTML;    
+    } catch (error) {
+        console.error('Errore caricamento prenotazioni:', error);
+    }
+}
+
 
 
 //controllo della barra di navigazione ogni volta che il sito viene visitato

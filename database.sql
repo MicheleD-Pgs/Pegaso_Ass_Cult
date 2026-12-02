@@ -60,12 +60,12 @@ CREATE TABLE prenotazioni(
 CREATE TABLE feedback(
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_utente INT,
-    id_mostra INT,
+    id_esperienza INT,
     voto INT CHECK (voto >= 1 AND voto <= 5),
     commento TEXT,
     data_feedback DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_utente) REFERENCES utenti(id) ON DELETE CASCADE,
-    FOREIGN KEY (id_mostra) REFERENCES mostre(id) ON DELETE CASCADE
+    FOREIGN KEY (id_esperienza) REFERENCES esperienze(id) ON DELETE CASCADE
 );
 -- Tabella per la raccolta degli orari per periodi delle esperienze
 CREATE TABLE esperienze_orari (

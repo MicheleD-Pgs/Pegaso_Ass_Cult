@@ -461,7 +461,35 @@ class CatalogoController{
 }
 
 class PrenotazioniController{
-    
+    //metodo usato per salvare la prenotazione dell'utente nel db
+    static async salvaPrenotazione(req, res) {
+        const idUtente=req.utente.id;
+        //controllo tutti i dati ricevuti sono completi prima di inserirli
+        const {id_esperienza, data_visita, ora_visita, numero_biglietti}=req.body;
+        if(!id_esperienza || !data_visita || !ora_visita || !numero_biglietti){
+            return res.status(400).json({error:'Dati prenotazione non validi'});
+        }
+        try {
+            await db.query(`INSERT INTO prenotazioni (id_utente,id_esperienza,data_visita,ora_visita,numero_biglietti) VALUES (?,?,?,?,?)`,[idUtente,id_esperienza,data_visita, ora_visita,numero_biglietti]);
+            res.status(201).json({messaggio:'Prenotazione confermata!'});
+        } catch (error) {
+            console.error('Errore salvataggio prenotazione:', error);
+            res.status(500).json({error:'Ops qualcosa è andato storto'});
+        }
+    }
+    static async getPrenotazioniUtente(req, res){
+        try {
+            const id=req.utente.id;
+            const [prenotazioni]=await db.query(`SELECT 
+                DATE_FORMAT(prenotazioni.data_visita, '%Y-%m-%d') AS data_visita,
+                ora_visita,numero_biglietti, titolo, luogo
+                 FROM prenotazioni LEFT JOIN esperienze ON prenotazioni.id_esperienza=esperienze.id WHERE id_utente=? ORDER BY data_visita ASC, ora_visita ASC`, [id]);
+            res.json(prenotazioni);
+        } catch (error) {
+            console.error('Errore nel delle prenotazioni:', error);
+            res.status(500).json({error:'Ops qualcosa è andato storto'});
+        }
+    }
 }
 
 //--- ROUTES
@@ -480,6 +508,8 @@ app.get('/api/esperienze/:id/catalogo', CatalogoController.getItemEsperienza);
 //rotte protette accessibili solo da un utente che ha fatto il login
 app.put('/api/utenti/updatepassword', verificaToken, UtentiController.aggiornaPassword);
 app.put('/api/utenti/updateName', verificaToken, UtentiController.aggiornaNome);
+app.post('/api/prenotazioni', verificaToken, PrenotazioniController.salvaPrenotazione);
+app.get('/api/prenotazioni/mie', verificaToken, PrenotazioniController.getPrenotazioniUtente);
 //rotte protette accessibili solo da un utente di tipo admin
 app.get('/api/utenti/utentiAdminDash', verificaToken, verificaAdmin, UtentiController.recuperaUtenti);
 app.get('/api/utenti/dettaglio/:id', verificaToken, verificaAdmin, UtentiController.recuperaInfoUtenteSelectAdmin);
