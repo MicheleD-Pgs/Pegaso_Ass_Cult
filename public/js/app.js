@@ -30,11 +30,13 @@ async function caricaPagina(pagina) {
                 //aggiungo i listener per i form di aggiornamento nome e password
                 document.getElementById('passwordUpdateForm').addEventListener('submit', aggiornaPassword);
                 document.getElementById('nomeCognomeUpdateForm').addEventListener('submit', aggiornaNome);
+                document.getElementById('experienceRatingForm').addEventListener('submit', salvaFeedback);
                 mostraPrenotazioniUtente();
             }else{
                 //istruzione inserita per evitare che si forzi l'apertura della dashboard se non si è loggati
                 caricaPagina('home');
             }
+            
         }
         if (pagina === 'dashboardAdmin') {
             caricaUtentiSelectDashboardAdmin();
@@ -780,8 +782,9 @@ async function generaPaginaDettaglioEsperienza(id) {
     try {
         //recupero le info necessarie alla creazione della pagina dalle varie rotte
         //recupero anche la pagina in cui iniettare il codice
-    const [resPage, resExp, resHour, resCat]=await Promise.all([
+    const [resPage,resFeedback, resExp, resHour, resCat]=await Promise.all([
         fetch('experienceDetail.html'),
+        fetch(`/api/feedback/${id}`),
         fetch(`/api/esperienze/${id}`),
         fetch(`/api/esperienze/${id}/orari`),
         fetch(`/api/esperienze/${id}/catalogo`)
@@ -867,7 +870,24 @@ async function generaPaginaDettaglioEsperienza(id) {
         }
     }
     const experienceReservation=document.getElementById('experienceReservation');
-    experienceReservation.innerHTML=`<button class="btn btn-dark" onclick="caricaPaginaPrenotazione(${exp.id})">Prenota ora</button>`
+    experienceReservation.innerHTML=`<button class="btn btn-dark" onclick="caricaPaginaPrenotazione(${exp.id})">Prenota ora</button>`;
+    if(resFeedback.ok){
+        const feedback=await resFeedback.json();
+        if(feedback.length>0){
+            let feedbackHTML='';
+            feedback.forEach(f=>{
+                feedbackHTML+=`<div class="card" style="width: 18rem;">
+                <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-body-secondary">${f.nome}</h6>  
+                    <wa-rating label="Rating" readonly value="${f.voto}" size="xl"></wa-rating>      
+                    <p class="card-text">${f.commento}</p>    
+                </div>
+                </div>`;
+            });
+            const feedbackCards=document.getElementById('experienceFeedback');
+            feedbackCards.innerHTML=feedbackHTML;
+        }
+    }
     } catch (error) {
         appContainer.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
     }
@@ -1018,6 +1038,7 @@ async function mostraPrenotazioniUtente() {
             <th scope="col">Numero biglietti</th>
             <th scope="col">Titolo</th>
             <th scope="col">Luogo</th>
+            <th scope="col">Feedback</th>
             </tr>
         </thead><tbody>`;
     try {
@@ -1039,7 +1060,13 @@ async function mostraPrenotazioniUtente() {
             <td>${ora}</td>
             <td>${pren.numero_biglietti}</td>
             <td>${pren.titolo}</td>
-            <td>${pren.luogo}</td></tr>`;
+            <td>${pren.luogo}</td>`;
+            if(pren.voto){
+                listPrenotazioniHTML+=`<td><wa-rating label="Rating" disabled value="${pren.voto}"></wa-rating></td></tr>`;
+            }else{
+                let title=pren.titolo.replace(/'/g, "\\'");
+                listPrenotazioniHTML+=`<td><button onclick="mostraFormValutazione(${pren.id_esperienza}, '${title}')">Valuta</button></td></tr>`;
+            }
             i++;
         });   
         listPrenotazioniHTML+=`</tbody></table>`;     
@@ -1047,6 +1074,52 @@ async function mostraPrenotazioniUtente() {
     } catch (error) {
         console.error('Errore caricamento prenotazioni:', error);
     }
+}
+
+async function salvaFeedback(event) {
+    event.preventDefault();
+    const dashboardAlert = document.getElementById('dashboardAlert');
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+    const id_esperienza = document.getElementById('idExperience').value;
+    const voto = Number(document.getElementById('rating').value);
+    const commento = document.getElementById('commentRating').value;
+    if(!voto || voto<1){
+        dashboardAlert.innerHTML = `<div class="alert alert-warning">Dai una valutazione all'esperienza.</div>`;
+        return;
+    }
+    //invio i dati al metodo per il salvataggio in db
+    try {
+        const response=await fetch(`/api/feedback`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json','Authorization':`Bearer ${datiUtente.token}`},
+            body: JSON.stringify({
+                id_esperienza: id_esperienza,
+                voto: voto,
+                commento:commento                
+            })
+        });
+        const dati=await response.json();
+        if(response.ok){
+            dashboardAlert.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`; 
+            document.getElementById('experienceRating').classList.add('d-none');  
+            mostraPrenotazioniUtente();
+        }else{
+            dashboardAlert.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
+        }
+    } catch (error) {
+        dashboardAlert.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+    }
+}
+
+function mostraFormValutazione(idEsperienza, titolo){    
+    const titoloForm=document.getElementById("experienceTitleRating");
+    const formDiv=document.getElementById("experienceRating");
+    const form=document.getElementById("experienceRatingForm");
+    form.reset();
+    document.getElementById('rating').value = 0;
+    document.getElementById("idExperience").value=idEsperienza;
+    titoloForm.innerHTML=titolo;
+    formDiv.classList.remove('d-none');    
 }
 
 

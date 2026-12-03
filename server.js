@@ -482,11 +482,47 @@ class PrenotazioniController{
             const id=req.utente.id;
             const [prenotazioni]=await db.query(`SELECT 
                 DATE_FORMAT(prenotazioni.data_visita, '%Y-%m-%d') AS data_visita,
-                ora_visita,numero_biglietti, titolo, luogo
-                 FROM prenotazioni LEFT JOIN esperienze ON prenotazioni.id_esperienza=esperienze.id WHERE id_utente=? ORDER BY data_visita ASC, ora_visita ASC`, [id]);
+                ora_visita,numero_biglietti, titolo, luogo, voto, prenotazioni.id_esperienza
+                 FROM prenotazioni LEFT JOIN esperienze ON prenotazioni.id_esperienza=esperienze.id 
+                 LEFT JOIN feedback ON feedback.id_utente=prenotazioni.id_utente AND feedback.id_esperienza=prenotazioni.id_esperienza
+                 WHERE prenotazioni.id_utente=? ORDER BY data_visita ASC, ora_visita ASC`, [id]);
             res.json(prenotazioni);
         } catch (error) {
-            console.error('Errore nel delle prenotazioni:', error);
+            console.error('Errore nel recupero delle prenotazioni:', error);
+            res.status(500).json({error:'Ops qualcosa è andato storto'});
+        }
+    }
+}
+
+class FeedbackController{
+    static async salvaFeedback(req, res) {
+        const idUtente=req.utente.id;
+        const {id_esperienza,voto,commento}=req.body;
+        if(!id_esperienza || !voto || voto===0){
+            return res.status(400).json({error:'Compilare tutti i campi correttamente'});
+        }
+        try {
+            let comment='';
+            if(commento){
+                comment=commento;
+            }
+            await db.query('INSERT INTO feedback(id_utente,id_esperienza,voto,commento) VALUES (?,?,?,?)',
+                [idUtente,id_esperienza,voto,comment]
+            );
+            res.status(201).json({messaggio:'Grazie per il tuo feedback!'});
+        } catch (error) {
+            console.error('Errore salvataggio feedback:', error);
+            res.status(500).json({ error: 'Ops qualcosa è andato storto!' });
+        }
+    }
+    static async getFeedbackEsperienza(req, res) {        
+        try {
+            const {id}=req.params;
+            const [feedback]=await db.query(`SELECT voto, commento,nome FROM feedback LEFT JOIN utenti
+                ON feedback.id_utente=utenti.id WHERE feedback.id_esperienza=? ORDER BY feedback.data_feedback DESC`, [id]);
+            res.json(feedback);
+        } catch (error) {
+            console.error('Errore nel recupero dei feedback:', error);
             res.status(500).json({error:'Ops qualcosa è andato storto'});
         }
     }
@@ -505,11 +541,13 @@ app.post('/api/register', UtentiController.registrazione);
 app.get('/api/esperienze/:id', EsperienzeController.getEsperienzaById);
 app.get('/api/esperienze/:id/orari', EsperienzeController.getOrariEsperienza);
 app.get('/api/esperienze/:id/catalogo', CatalogoController.getItemEsperienza);
+app.get('/api/feedback/:id', FeedbackController.getFeedbackEsperienza);
 //rotte protette accessibili solo da un utente che ha fatto il login
 app.put('/api/utenti/updatepassword', verificaToken, UtentiController.aggiornaPassword);
 app.put('/api/utenti/updateName', verificaToken, UtentiController.aggiornaNome);
 app.post('/api/prenotazioni', verificaToken, PrenotazioniController.salvaPrenotazione);
 app.get('/api/prenotazioni/mie', verificaToken, PrenotazioniController.getPrenotazioniUtente);
+app.post('/api/feedback', verificaToken, FeedbackController.salvaFeedback);
 //rotte protette accessibili solo da un utente di tipo admin
 app.get('/api/utenti/utentiAdminDash', verificaToken, verificaAdmin, UtentiController.recuperaUtenti);
 app.get('/api/utenti/dettaglio/:id', verificaToken, verificaAdmin, UtentiController.recuperaInfoUtenteSelectAdmin);

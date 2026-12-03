@@ -46,6 +46,17 @@
                     <div id="elencoPrenotazioni" class="text-center mt-4">
                         <p>Non hai nessuna prenotazione</p>
                     </div>
+                    <div id="experienceRating" class="mt-4 d-none text-center">
+                        <div id="experienceTitleRating" class="mb-4"></div>
+                        <form id="experienceRatingForm">
+                            <input type="hidden" id="idExperience" name="idExperience">
+                            <label class="form-label" for="rating">Valutazione: </label>
+                            <wa-rating label="Rating" name="rating" id="rating" required></wa-rating>
+                            <label for="commentRating" class="form-label">Dicci qualcosa in più:</label>
+                            <input type="text" class="form-control" id="commentRating" name="commento">
+                            <button type="submit" class="btn btn-dark">Invia feedback</button>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>
