@@ -251,6 +251,12 @@ function aggiornaBarraNavigazione() {
     //controllo se l'utente che visita il sito è loggato o meno
     if (utente) {
         const datiUtente = JSON.parse(utente);
+        //controllo che il token sia ancora valido o meno
+        if(tokenScaduto(datiUtente.token)){
+            localStorage.removeItem('utenteMuseo');
+            aggiornaBarraNavigazione();
+            return;
+        }
         let codiceMenu= `
             <li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                             aria-expanded="false">Ciao, ${datiUtente.nome}</a>
@@ -867,7 +873,10 @@ async function generaPaginaDettaglioEsperienza(id) {
             });
             const catCarousel=document.getElementById('catalogeCarouselItems');
             catCarousel.innerHTML=htmlCat;
+        }else{
+           document.getElementById('catalogueCarousel').classList.add('d-none');
         }
+
     }
     const experienceReservation=document.getElementById('experienceReservation');
     experienceReservation.innerHTML=`<button class="btn btn-dark" onclick="caricaPaginaPrenotazione(${exp.id})">Prenota ora</button>`;
@@ -1110,7 +1119,8 @@ async function salvaFeedback(event) {
         dashboardAlert.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
     }
 }
-
+//funzione per mostrare il form per lasciare il feedback nella dashboard utente
+//semplicemente azzeraa il form e lo mostra togliendo la classe d-none
 function mostraFormValutazione(idEsperienza, titolo){    
     const titoloForm=document.getElementById("experienceTitleRating");
     const formDiv=document.getElementById("experienceRating");
@@ -1120,6 +1130,22 @@ function mostraFormValutazione(idEsperienza, titolo){
     document.getElementById("idExperience").value=idEsperienza;
     titoloForm.innerHTML=titolo;
     formDiv.classList.remove('d-none');    
+}
+//funzione di controllo se il token è valido o meno. 
+/*facendo dei test mi sono accorto che se riavviavo il progetto in un secondo momento, dopo averlo eseguito, alcune funzionalità non andavano correttamente
+questo perchè il token risultava scaduto. E' stato necessario implementare questa funzione per gestire il problema, facendo un controllo sulla scadenza del token contenuta nel payload*/
+function tokenScaduto(token){
+    try {
+        //divido il token sui punti con split e prendo l'elemento di indice 1 che è il payload che contiene la data di scadenza che mi serve in questo caso
+        //e sostituisco i caratteri - e _ con + e / in quanto il JWT usa il Base64URL e a me serve il Base64
+        const contr=token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        //ora che ho il valore in Base64 posso usarlo con atob che mi permette di trasformarlo in testo JSON che posso trasformare in un oggeto js con JSON.parse
+        const payload=JSON.parse(atob(contr));
+        //col valore exp del payload (la scadenza) posso verificare se il token è scaduto. Essendo exp in secondi devo moltiplicarlo per 1000 per confrontarlo con Date.now() la data attuale che viene espressa in millisecondi
+        return payload.exp *1000<Date.now();
+    } catch (error) {
+        return true;
+    }
 }
 
 

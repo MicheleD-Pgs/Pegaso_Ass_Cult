@@ -2,7 +2,7 @@
     <h2>Dashboard</h2>
     <div class="row">
         <div id="dashboardAlert"></div>
-        <div class="col-md-5 mb-4">
+        <div class="col-md-4 mb-4">
             <div class="card shadow-sm mb-3 border-0">
                 <div class="card-header bg-black text-white">Aggiorna i tuoi dati personali</div>
                 <div class="card-body">
@@ -11,7 +11,9 @@
                             <label for="nomeCognomeUpdate" class="form-label">Nome e Cognome</label>
                             <input type="text" class="form-control" id="nomeCognomeUpdate" required>
                         </div>
+                        <div class="text-center">
                         <button type="submit" class="btn btn-dark">Aggiorna</button>
+                        </div>
                     </form>
                 </div>
             </div>
@@ -33,13 +35,15 @@
                             <input type="password" class="form-control" id="newPasswordUpdate2" required>
                             <span class="small text-danger" id="newPassword2Alert"></span>
                         </div>
+                        <div class="text-center">
                         <button type="submit" class="btn btn-dark">Aggiorna</button>
+                        </div>
                     </form>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-5 mb-4">
+        <div class="col-md-8 mb-4">
             <div class="card shadow-sm mb-3 border-0">
                 <div class="card-header bg-black text-white">Le tue prenotazioni</div>
                 <div class="card-body">
@@ -50,11 +54,17 @@
                         <div id="experienceTitleRating" class="mb-4"></div>
                         <form id="experienceRatingForm">
                             <input type="hidden" id="idExperience" name="idExperience">
+                            <div class="mt-4">
                             <label class="form-label" for="rating">Valutazione: </label>
                             <wa-rating label="Rating" name="rating" id="rating" required></wa-rating>
+                            </div>
+                            <div class="mt-4">
                             <label for="commentRating" class="form-label">Dicci qualcosa in più:</label>
-                            <input type="text" class="form-control" id="commentRating" name="commento">
+                            <textarea class="form-control" id="commentRating" name="commento"></textarea>
+                            </div>
+                            <div class="mt-4">
                             <button type="submit" class="btn btn-dark">Invia feedback</button>
+                            </div>
                         </form>
                     </div>
                 </div>
