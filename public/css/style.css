@@ -15,9 +15,14 @@
     color: white;
     border-radius: 7px 7px 0px 0px;
 }
-
+/*per centarer il testo nlle tabelle*/
 table td,th{
     text-align: center;
     align-content: center;
 
+}
+/*per gestire i campi orari di flatpickr*/
+.time-mat, .time-pom{
+    width: 25%;
+    text-align: center;
 }

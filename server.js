@@ -82,22 +82,22 @@ class EsperienzeController {
             if (!req.file) {
                 return res.status(400).json({ error: `L'immagine non è stata caricata` });
             }
-            const { luogo_nuovo,luogo_esistente, titolo, descrizione, data_inizio, data_fine } = req.body;
+            const { luogo_nuovo,luogo_esistente, titolo, descrizione, data_inizio, data_fine, indirizzo, telefono } = req.body;
             const immagine = req.file.filename;
             //avendo inserito due modi diversi per il caricamento del luogo (se già presente con la select, se nuovo con la textbox)
             //devo controllare quale dei due è stato usato e di conseguenza quale caricare nel db
             // lo faccio usando un operatore ternario che inserisce nella variabile luogo il valore compilato dei 2 
             const luogo=(luogo_nuovo && luogo_nuovo.trim() !== '') ? luogo_nuovo.trim() : luogo_esistente;
             //controllo anche che tutti i campi siano stati compilati
-            if (!luogo || !titolo || !descrizione || !data_inizio || !data_fine) {
+            if (!luogo || !titolo || !descrizione || !data_inizio || !data_fine || !indirizzo || !telefono) {
                 return res.status(400).json({ error: `Tutti i campi sono obbligatori` });
             }
             //se tutto è ok procedo al caricamento dei dati in db
             //per prima cosa inserisco il luogo
             const [result]=await db.query(
-                `INSERT INTO esperienze (luogo,titolo,descrizione,immagine_luogo)
-                VALUES (?,?,?,?)`,
-                [luogo, titolo, descrizione, immagine]
+                `INSERT INTO esperienze (luogo,titolo,descrizione,immagine_luogo,indirizzo,telefono)
+                VALUES (?,?,?,?,?,?)`,
+                [luogo, titolo, descrizione, immagine, indirizzo, telefono]
             );
             //recuper l'id della riga appena creata da utilizzare per gli inserimenti degli orari
             const idEsperienza=result.insertId;
@@ -158,20 +158,20 @@ class EsperienzeController {
         try {
             //recuper l'id e i dati del form
             const {id}=req.params;
-            const {luogo, titolo, descrizione}=req.body;
+            const {luogo, titolo, descrizione, indirizzo, telefono}=req.body;
             //controllo che siano tutti compilati
-            if(!luogo || !titolo || !descrizione){
+            if(!luogo || !titolo || !descrizione || !indirizzo || ! telefono){
                 return res.status(400).json({error:'Tutti i campi sono obbligatori'});
             }
             //a seconda se l'utente voglia modificare o meno il file di copertina dell'esperienza faccio un diverso UPDATE dell'esperienza
             //con modifica del nome del file se questo viene caricato e senza se non c'è un file caricato
             if(req.file){
-                await db.query(`UPDATE esperienze SET luogo=?, titolo=?, descrizione=?, immagine_luogo=? WHERE id=?`,
-                    [luogo, titolo, descrizione, req.file.filename, id]
+                await db.query(`UPDATE esperienze SET luogo=?, titolo=?, descrizione=?, indirizzo=?, telefono=?, immagine_luogo=? WHERE id=?`,
+                    [luogo, titolo, descrizione, indirizzo,telefono, req.file.filename, id]
                 );
             }else{
-                await db.query(`UPDATE esperienze SET luogo=?, titolo=?, descrizione=? WHERE id=?`,
-                    [luogo, titolo, descrizione, id]
+                await db.query(`UPDATE esperienze SET luogo=?, titolo=?, descrizione=?, indirizzo=?, telefono=? WHERE id=?`,
+                    [luogo, titolo, descrizione,indirizzo, telefono, id]
                 );
             }            
             res.json({messaggio: 'Esperienza aggiornata correttamente'});

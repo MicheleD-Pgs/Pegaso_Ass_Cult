@@ -44,6 +44,7 @@ async function caricaPagina(pagina) {
             caricaEsperienzeSelectModifica();
             caricaSelectEsperienze();
             caricaSelectEsprienzePerCatalogo();
+            inizilizzaOrariFlatpickr();
         }
     } catch (error) {
         console.error("Errore: ", error);
@@ -106,6 +107,8 @@ async function caricaEsperienzaPerModifica(id) {
         document.getElementById('editPlaceExperience').value=exp.luogo;
         document.getElementById('editTitleExperience').value=exp.titolo;
         document.getElementById('editDescriptionExperience').value=exp.descrizione;
+        document.getElementById('editAddressExperience').value=exp.indirizzo;
+        document.getElementById('editNumberExperience').value=exp.telefono;
     } catch (error) {
         console.error("Errore nel caricamento delle esperienze:", error);
         alertDashAdmin.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Impossibile caricare le mostre in questo momento.</div>`;
@@ -536,8 +539,9 @@ async function inserisciNuovaEsperienza(event) {
     const alertDashAdmin=document.getElementById('dashboardAdminAlert');
     const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
     const formNewExperience=document.getElementById('inserimentoNuovaEsperienzaForm');
-    const formData=new FormData(formNewExperience);
+    const formData=new FormData(formNewExperience);    
     try {
+        //invio i dati del form per l'inserimento in database dell'esperienza
         const response=await fetch('/api/esperienze', {
             method: 'POST',
             headers: {'Authorization':`Bearer ${datiUtente.token}`},
@@ -545,13 +549,10 @@ async function inserisciNuovaEsperienza(event) {
         });
         const dati=await response.json();
         if(response.ok){
-            alertDashAdmin.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
-            formNewExperience.reset();
-            document.getElementById('newPlace').dispatchEvent(new Event('change'));
-            const selectLuoghi=document.getElementById('placesListNewExperience').tomselect;
-            if(selectLuoghi){
-                selectLuoghi.clear();
-            }
+            //se tutto va a buon fine ricarico la pagina, in questo modo l'esperienza appena inserità comparirà nelle varie select presenti nella paginasudo 
+            await caricaPagina('dashboardAdmin');
+            document.getElementById('dashboardAdminAlert').innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;            
+            
         }else{
             alertDashAdmin.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
         }
@@ -661,6 +662,11 @@ async function mostraOrariPeriodo() {
     }
     //per sicurezza azzero il form, avendo scelto di non inserire la riga se l'esporienza è chiusa in quel giorno potrebbero essere visualizzati dei dati errati quando si cambia il periodo
     formOrari.reset();
+    formOrari.querySelectorAll('.time-mat, .time-pom').forEach(input=>{
+        if(input._flatpickr){
+            input._flatpickr.clear();
+        }
+    })
     //controllo se l'utente vuole inserire degli orari per un nuovo periodo. In quel caso non devo inizializzare i cvampi del form con valori precedenti essendo un nuovo inserimento
     if(periodo!=='NUOVO'){
         //procedo quindi a caricare i valori preesistenti per il periodo selezionato
@@ -680,8 +686,14 @@ async function mostraOrariPeriodo() {
                 fasciaOraria='pom';
             }
             //con il querySelector rieso a selezionare i campi corretti per l'orario formando la stringa del nome dai vari dati recuperati dal db e vi inserisco il valore orario
-            formOrari.querySelector(`[name="edit-${fasciaOraria}-start-${orari.giorno_settimana}"]`).value=start;
-            formOrari.querySelector(`[name="edit-${fasciaOraria}-end-${orari.giorno_settimana}"]`).value=end;
+            const inputStart=formOrari.querySelector(`[name="edit-${fasciaOraria}-start-${orari.giorno_settimana}"]`);
+            const inputEnd=formOrari.querySelector(`[name="edit-${fasciaOraria}-end-${orari.giorno_settimana}"]`);
+            if(inputStart._flatpickr){
+                inputStart._flatpickr.setDate(start);
+            }
+            if(inputEnd._flatpickr){
+                inputEnd._flatpickr.setDate(end);
+            }
         })
     }
     //appena pronto visualizzo il form
@@ -847,7 +859,7 @@ async function generaPaginaDettaglioEsperienza(id) {
                         htmlOrari+=`<td>${start}-${end}</td></tr>`;
                         rigaOraIncompleta=false;
                     } else{                   
-                    htmlOrari+=`<tr><td scope="row">${nomiGiorni[giorno]}</td><td>Chiuso</td><td>${start}-${end}</td></tr>`;
+                        htmlOrari+=`<tr><td scope="row">${nomiGiorni[giorno]}</td><td>Chiuso</td><td>${start}-${end}</td></tr>`;
                     }
                 }
                 
@@ -880,12 +892,24 @@ async function generaPaginaDettaglioEsperienza(id) {
     }
     const experienceReservation=document.getElementById('experienceReservation');
     experienceReservation.innerHTML=`<button class="btn btn-dark" onclick="caricaPaginaPrenotazione(${exp.id})">Prenota ora</button>`;
+    //in questa parte aggiungo le informazioni di indirizzo e di contatto creando un link per l'apertura di google maps per l'indirizzo ed un numero di telefono cliccabile rimuovendo eventuali spazi così da non creare problemi su cellulare
+    let htmlContact=`<div class='mb-3'>
+    <strong>Dove siamo: </strong><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(exp.indirizzo)}" 
+              target="_blank" rel="noopener noreferrer" class="link-dark">
+              ${exp.indirizzo}
+           </a></div>
+           <div class='mb-3'><strong>Contatto: </strong><a href="tel:${exp.telefono.replace(/\s+/g, '')}" class="link-dark">
+              ${exp.telefono}
+           </a></div>`;
+    const experienceContact=document.getElementById('experienceContacts');
+    experienceContact.innerHTML=htmlContact;
+    //se ci sono feedback sull'esperienza questi vengono caricati creando una serie di card per ogni valutazione
     if(resFeedback.ok){
         const feedback=await resFeedback.json();
         if(feedback.length>0){
             let feedbackHTML='';
             feedback.forEach(f=>{
-                feedbackHTML+=`<div class="card" style="width: 18rem;">
+                feedbackHTML+=`<div class="card flex-shrink-0" style="width: 18rem;">
                 <div class="card-body">
                 <h6 class="card-subtitle mb-2 text-body-secondary">${f.nome}</h6>  
                     <wa-rating label="Rating" readonly value="${f.voto}" size="xl"></wa-rating>      
@@ -1147,7 +1171,40 @@ function tokenScaduto(token){
         return true;
     }
 }
-
+//funzione utilizzata per inizializzare i campi orari di flatpickr. Inizialmente avevo usato input="time" ma non dava correttamente i range di minuti ma teneva conto dell'orario attuale
+//es. se sono le 11:47 quando sto seelzionando gli orari invece di darmi nei minuti le opzioni: 00,15,30,45 mi dava 00,15,30,48. Voglio evitare questo comportamento e quindi utilizzo flatpick dato che lo avevo gia inserito nel progetto
+function inizilizzaOrariFlatpickr(){
+    flatpickr('.time-mat',{
+        enableTime: true,
+        noCalendar: true,
+        dateFormat:'H:i',
+        time_24hr:true,
+        minuteIncrement: 15,
+        minTime:'00:00',
+        maxTime:'14:00'
+    });
+    flatpickr('.time-pom',{
+        enableTime: true,
+        noCalendar: true,
+        dateFormat:'H:i',
+        time_24hr:true,
+        minuteIncrement: 15,
+        minTime:'13:00',
+        maxTime:'23:45'
+    });
+    /*essendo i campi orari di flatpickr campi di testo e volendo limitare l'inputazione degli orari ai valori preimpostati, così come appena impostati non posso cancellare un orario inputato per errore nel campo una volta inserito
+    quindi per ovviare a questo problema (tenendo limitata la scelta, se lasciassi la scelta libera potrei semplicemente aggiungere alle 2 configurazioni allowInput:true),
+    aggiungo un listener ai vari campi orari che controlla se vengono premuti i tasti canc o backspace e nel caso azzero il campo*/
+    document.querySelectorAll('.time-mat, .time-pom').forEach(input=>{
+        input.addEventListener('keydown',(e)=>{
+            if(e.key==='Backsapce' || e.key==='Delete'){
+                if(input._flatpickr){
+                    input._flatpickr.clear();
+                }
+            }
+        })
+    })
+}
 
 
 //controllo della barra di navigazione ogni volta che il sito viene visitato

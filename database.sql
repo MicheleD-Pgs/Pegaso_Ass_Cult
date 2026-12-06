@@ -27,7 +27,9 @@ CREATE TABLE esperienze(
     luogo VARCHAR(100) NOT NULL,
     titolo VARCHAR(150) NOT NULL,
     descrizione TEXT NOT NULL,
-    immagine_luogo VARCHAR(255) NOT NULL,    
+    immagine_luogo VARCHAR(255) NOT NULL,
+    indirizzo VARCHAR(255) NOT NULL DEFAULT '',
+    telefono VARCHAR(30) NOT NULL DEFAULT '';    
     data_creazione TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
