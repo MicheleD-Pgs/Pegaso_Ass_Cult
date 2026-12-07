@@ -26,3 +26,79 @@ table td,th{
     width: 25%;
     text-align: center;
 }
+
+/* CSS PER experienceDetail.html*/
+
+/*per allineare le frecce al centro nei carousel*/
+.carousel-control-prev, .carousel-control-next{
+    top:50%;
+}
+
+.section-alt{
+    background-color: antiquewhite;
+}
+
+/*css per la fascia parallax*/
+.parallax-banner{
+    position: relative;
+    min-height: 320px;
+    background-attachment: fixed;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+.parallax-overlay{
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+}
+
+.catalogue-slide-wrapper{
+    position:relative;
+    overflow: hidden;
+    padding: 3rem 1rem;
+    min-height: 480px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.catalogue-slide-bg{
+    position: absolute;
+    inset: -20px;
+    background-size: cover;
+    background-position: center;
+    filter:blur(12px) brightness(0.45);
+    z-index: 0;
+}
+
+.catalogue-slide-content{
+    position:relative;
+    z-index: 1;
+    max-width: 750px;
+    color:#fff;
+}
+
+.catalogue-slide-content img{
+    max-height: 320px;
+    width: auto;
+    object-fit: contain;
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+}
+
+.catalogue-title{
+    position: absolute;
+    top:1.5rem;
+    left:50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+}
+
+.catalogue-slide-wrapper{
+    width:100%;
+    padding: 5.5rem 1rem 3rem;
+}

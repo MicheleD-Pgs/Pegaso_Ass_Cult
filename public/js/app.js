@@ -63,7 +63,7 @@ async function caricaEsperienze() {
         }
         //se è tutto ok procedo quindi con un ciclo a creare una card per ogni mostra
         const esperienze = await response.json();
-        let htmlCardSection = `<h2 class="text-center m-4">Visite disponibili</h2><div class="row g-4">`;
+        let htmlCardSection = `<div class="container my-4"><h2 class="text-center m-4">Visite disponibili</h2><div class="row g-4">`;
         esperienze.forEach(esp => {
             htmlCardSection +=
                 `<div class="col-md-6 col-lg-4">
@@ -72,7 +72,7 @@ async function caricaEsperienze() {
                     <h3>${esp.luogo}</h3>                                   
                 </div>            
                 <div class="card-body">  
-                    <h2>${esp.titolo}</h2>               
+                    <h5>${esp.titolo}</h5>               
                     <p class="card-text">${esp.descrizione}</p>                    
                     <div class="text-center">
                         <button type="button" class="btn btn-dark" onclick="generaPaginaDettaglioEsperienza(${esp.id})">Scopri e prenota</button>
@@ -80,7 +80,7 @@ async function caricaEsperienze() {
                 </div>
             </div></div>`;
         });
-        htmlCardSection += `</div>`;
+        htmlCardSection += `</div></div>`;
         appContainer.innerHTML = htmlCardSection;
     } catch (error) {
         console.error("Errore nel caricamento delle mostre:", error);
@@ -811,9 +811,10 @@ async function generaPaginaDettaglioEsperienza(id) {
     const exp=await resExp.json();
     const hour=await resHour.json();
     //inizio con la creazione della pagina partendo dalle info dell'esperienza
-    let htmlDescrizioneExp=`<div class="col-md-6"><img src="images/${exp.immagine_luogo}" class="img-fluid rounded" alt="${exp.titolo}"></div>
-    <div class="col-md-6"><h2>${exp.titolo}</h2><h6>${exp.descrizione}</h6></div><h2>Quando visitarci</h2>`;
+    let htmlDescrizioneExp=`<div class="col-md-12"><img src="images/${exp.immagine_luogo}" class="img-fluid rounded w-50 mt-4" alt="${exp.titolo}"></div>
+    <div class="col-md-12 mt-4"><h2>${exp.titolo}</h2><p class="mt-3 w-75 text-center mx-auto">${exp.descrizione}</p></div>`;
     const experienceDescription=document.getElementById('experienceDescription');
+    document.getElementById('experienceParallax').style.backgroundImage=`url('images/${exp.immagine_luogo}')`;
     experienceDescription.innerHTML=htmlDescrizioneExp;
     //procedo quindi alla creazione della parte degli orari
     //per comodità creo un array con i nomi dei giorni. Avendo scelto lunedì come numero 1 lascio l'id 0 vuoto
@@ -838,10 +839,10 @@ async function generaPaginaDettaglioEsperienza(id) {
                 period=`${range.data_inizio_validita}&${range.data_fine_validita}`;
                 const inizio=new Date(range.data_inizio_validita).toLocaleDateString('it-IT');
                 const fine=new Date(range.data_fine_validita).toLocaleDateString('it-IT');
-                htmlOrari+=`<div class="carousel-item ${classActive}"><h1>Periodo dal ${inizio} al ${fine}</h1>`;
+                htmlOrari+=`<div class="carousel-item ${classActive} text-center"><h4>Periodo dal ${inizio} al ${fine}</h4>`;
                 classActive="";                       
-                htmlOrari+=`<table class="table"><thead>
-                <tr><th scope="col">Giorno</th><th scope="col">Mattina</th><th scope="col">Pomeriggio</th></tr></thead><tbody>`;
+                htmlOrari+=`<table class="table w-50 mx-auto mt-4"><thead>
+                <tr><th scope="col" class="fs-5">Giorno</th><th scope="col" class="fs-5">Mattina</th><th scope="col" class="fs-5">Pomeriggio</th></tr></thead><tbody>`;
             }    
                 //estraggo gli orari rimuovendo gli ultimi 2 zeri dall'orario derivante dal db (da 09:00:00 lo trasformo con lo slice in 09:00)  
                 const start= range.ora_inizio.slice(0,5);
@@ -879,19 +880,21 @@ async function generaPaginaDettaglioEsperienza(id) {
             let htmlCat="";
             cat.forEach((item, index)=>{
                 const active = index === 0 ? 'active' : '';
-                htmlCat+=`<div class="carousel-item ${active}">
-                <img src="images/${item.immagine}" class="d-block w-100" alt="${item.titolo}">
-                <div><h5>${item.titolo}</h5><p>${item.descrizione}</p></div></div>`;
+                htmlCat+=`<div class="carousel-item ${active}"><div class="catalogue-slide-wrapper">
+                <div class="catalogue-slide-bg" style="background-image: url('images/${item.immagine}');"></div>
+                <div class="catalogue-slide-content text-center">
+                <img src="images/${item.immagine}" class="d-block w-50 mt-3 mx-auto" alt="${item.titolo}">
+                <h3>${item.titolo}</h3><p>${item.descrizione}</p></div></div></div>`;
             });
             const catCarousel=document.getElementById('catalogeCarouselItems');
             catCarousel.innerHTML=htmlCat;
         }else{
-           document.getElementById('catalogueCarousel').classList.add('d-none');
+           document.getElementById('catalogueSection').classList.add('d-none');
         }
 
     }
     const experienceReservation=document.getElementById('experienceReservation');
-    experienceReservation.innerHTML=`<button class="btn btn-dark" onclick="caricaPaginaPrenotazione(${exp.id})">Prenota ora</button>`;
+    experienceReservation.innerHTML=`<button class="btn btn-light btn-lg px-4" onclick="caricaPaginaPrenotazione(${exp.id})">Prenota ora</button>`;
     //in questa parte aggiungo le informazioni di indirizzo e di contatto creando un link per l'apertura di google maps per l'indirizzo ed un numero di telefono cliccabile rimuovendo eventuali spazi così da non creare problemi su cellulare
     let htmlContact=`<div class='mb-3'>
     <strong>Dove siamo: </strong><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(exp.indirizzo)}" 
@@ -911,9 +914,9 @@ async function generaPaginaDettaglioEsperienza(id) {
             feedback.forEach(f=>{
                 feedbackHTML+=`<div class="card flex-shrink-0" style="width: 18rem;">
                 <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-body-secondary">${f.nome}</h6>  
-                    <wa-rating label="Rating" readonly value="${f.voto}" size="xl"></wa-rating>      
-                    <p class="card-text">${f.commento}</p>    
+                <h6 class="card-subtitle mb-2 text-body-secondary text-center">${f.nome}</h6>  
+                    <div class="mt-3"><wa-rating label="Rating" readonly value="${f.voto}" size="xl"></wa-rating></div>      
+                    <p class="card-text mt-3 fw-light fst-italic">${f.commento}</p>    
                 </div>
                 </div>`;
             });
