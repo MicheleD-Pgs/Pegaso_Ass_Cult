@@ -58,7 +58,7 @@ table td,th{
     position:relative;
     overflow: hidden;
     padding: 3rem 1rem;
-    min-height: 480px;
+    height: 600px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -82,10 +82,12 @@ table td,th{
 }
 
 .catalogue-slide-content img{
-    max-height: 320px;
+    height: 300px;
     width: auto;
-    object-fit: contain;
+    object-fit: cover;
     border-radius: 8px;
+    margin-bottom: 1rem;
+    margin-top: 1rem;
     box-shadow: 0 10px 30px rgba(0,0,0,0.45);
 }
 
@@ -101,4 +103,106 @@ table td,th{
 .catalogue-slide-wrapper{
     width:100%;
     padding: 5.5rem 1rem 3rem;
+}
+
+/* CSS per home.html*/
+    /*CSS video banner*/
+    /*qui espando il banner video su tutta la riga e nascondo ciò che va oltre la dimensione*/
+.videoHome{
+    position: relative;
+    width:100%;
+    height: 70vh;
+    overflow: hidden;
+    pointer-events:none;
+}
+/*qui vado a lavorare sul iframe
+faccio in modo che il video sia sempre più grande della dimensionde della sezione scalandolo per 
+nascondere un watermark presente nel video dato che sto lavorando con misure dello schermo
+utilizzo il viewport width e height come unità di misura.
+Top e left insieme al translate(-50%, -50%) mi aiutano a sistemare il video centrandolo e non lasciando spazi vuoti ai lati*/
+.videoHome iframe{
+    position:absolute;    
+    top:50%;
+    left:50%;
+    width:100vw;
+    height: 56.25vw;
+    min-height: 100%;
+    min-width: 177.78vh;
+    transform: translate(-50%, -50%) scale(1.5);
+}
+/*adatto la dimensione del video per schermi più piccoli in modo che non sia troppo grande*/
+@media(max-width: 768px){
+    .videoHome{
+        height: 35vh;  
+        width: 100%; 
+    }
+    
+}
+
+    /*CSS card esperienze
+    voglio che le card in home page abbiano tutte la stessa dimensione quindi devo limitare 
+    la lunghezza della descrizione ad un tot di righe per tutte le esperienze*/
+.home-card-description{
+    display: -webkit-box; /*per farlo devo abilitare questo tipo di contenitore sulla descrizione*/
+    -webkit-line-clamp: 10; /*quindi limito il numero di righe a 10 e aggiunge 3 puntini di sospensione*/
+    -webkit-box-orient: vertical; /*impila il testo in verticale per permettere al browser di sapere dove parte ogni riga*/
+    overflow: hidden;   /*mi serve altrimenti il testo dopo i 3 puntini di sospensione verrebbe visualizzato*/
+}
+.home-slogan{
+    background-color: black;
+    color: #fff;
+    text-align: center;
+    min-height: 40vh;
+    align-content: center;  
+}
+@media(max-width: 768px){
+    .home-slogan{
+        min-height: 20vh;
+    }
+}
+.home-slogan h1{
+    font-family:'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
+}
+.home-slogan h3{
+    font-family:'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
+}
+.home-how-to{
+    padding: 10vh;
+    background-image: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)), url('../images/grotte.jpg');
+}
+.home-how-to ul{
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15vh;
+}
+.home-how-to li{
+    width: 35vh;
+    aspect-ratio: 1 / 1;  
+    border-radius: 10% !important;
+    text-align: center;
+    align-content: center;
+    box-shadow: 0 5px 10px rgba(253, 249, 241, 0.45);
+    background-color: rgba(253, 249, 241, 0.92);
+}
+
+.accordion-style{
+    background-color: rgb(255, 247, 237);
+}
+.accordion-btn{
+    background-color: antiquewhite;
+}
+.accordion-button:not(.collapsed){
+    background-color: rgb(226, 194, 152);
+    border-color:rgb(192, 141, 75);
+}
+.iub__us-widget {
+    display: none !important;
+}
+
+.logo{
+    font-family:'Bodoni MT', Didot, 'Bodoni 72', 'Times New Roman', Times, serif;
+    font-weight: bolder;
+    letter-spacing: 0.07em;
+    font-size: x-large;
 }

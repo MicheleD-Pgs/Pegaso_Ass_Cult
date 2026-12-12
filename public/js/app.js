@@ -4,17 +4,15 @@ const appContainer = document.getElementById('app');
 //L'idea è di aggiungere delle viste parziali all'internodel DOM, per evitare caricamenti delle pagine 
 // e alleggerire il carico del server dalla navigazione dell'utente 
 async function caricaPagina(pagina) {
-    if (pagina === 'home') {
-        caricaEsperienze();
-        return;
-    }
-
     try {
         const response = await fetch(`${pagina}.html`);
         if (!response.ok) {
             throw new Error("Pagina non trovata");
         }
         appContainer.innerHTML = await response.text();
+        if (pagina === 'home') {
+            caricaEsperienze();                      
+        }
         if (pagina === 'register') {
             document.getElementById("registerForm").addEventListener('submit', gestisciRegistrazione);
         }
@@ -46,6 +44,7 @@ async function caricaPagina(pagina) {
             caricaSelectEsprienzePerCatalogo();
             inizilizzaOrariFlatpickr();
         }
+        document.getElementsByClassName('iub__us-widget')
     } catch (error) {
         console.error("Errore: ", error);
         appContainer.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Errore nel caricamento.</div>`;
@@ -73,7 +72,7 @@ async function caricaEsperienze() {
                 </div>            
                 <div class="card-body">  
                     <h5>${esp.titolo}</h5>               
-                    <p class="card-text">${esp.descrizione}</p>                    
+                    <p class="card-text home-card-description">${esp.descrizione}</p>                    
                     <div class="text-center">
                         <button type="button" class="btn btn-dark" onclick="generaPaginaDettaglioEsperienza(${esp.id})">Scopri e prenota</button>
                     </div>
@@ -81,7 +80,7 @@ async function caricaEsperienze() {
             </div></div>`;
         });
         htmlCardSection += `</div></div>`;
-        appContainer.innerHTML = htmlCardSection;
+        document.getElementById('experiencesList').innerHTML = htmlCardSection;
     } catch (error) {
         console.error("Errore nel caricamento delle mostre:", error);
         appContainer.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Impossibile caricare le mostre in questo momento.</div>`;
@@ -248,7 +247,34 @@ async function gestisciLogin(event) {
 
 //funzione per l'aggiornamento della barra di navigazione
 // questa funzione permette di mostrare una barra di navigazione diversa per un tente loggato rispetto ad un semplice visitatore
-function aggiornaBarraNavigazione() {
+async function aggiornaBarraNavigazione() {
+    const ul=document.getElementById('navBarExpList');
+    try{
+        const response = await fetch('/api/esperienze');
+        if (!response.ok) {
+            throw new Error("Errore di rete");
+        }        
+        ul.innerHTML='';
+        const esperienze = await response.json();
+        esperienze.forEach(exp=>{
+            const li=document.createElement('li');
+            const a=document.createElement('a');
+            a.className='dropdown-item';
+            a.href='#';
+            a.addEventListener('click', (e)=>{
+                e.preventDefault();
+                generaPaginaDettaglioEsperienza(exp.id);
+            });            
+            a.textContent=exp.titolo;
+            li.appendChild(a);
+            ul.appendChild(li);
+        });
+    }catch(error){
+        console.error("Errore nel caricamento degli eventi:", error);
+        if(ul){
+            ul.innerHTML = `<li><span class="dropdown-item-text text-muted">Non disponibile</span></li>`;
+        }
+    }
     const utente = localStorage.getItem('utenteMuseo');
     const menuUtente = document.getElementById('menuUtente');
     //controllo se l'utente che visita il sito è loggato o meno
@@ -276,6 +302,7 @@ function aggiornaBarraNavigazione() {
             <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary" onclick="caricaPagina('register')">Registrati</a></li>
             <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary" onclick="caricaPagina('login')">Accedi</a></li>`;
     }
+    
 }
 
 //funzione per il logout
@@ -826,13 +853,18 @@ async function generaPaginaDettaglioEsperienza(id) {
         let classActive="active"; //mi serve per selezionare la prima fascia oraria come attiva per la visualizzazione nel carousel
         let rigaOraIncompleta=false; //variabile di controllo per capire se la riga è completa o meno questo perchè quando chiusa l'esperienza non c'è una riga in database
         //quindi inizio a creare la tabella ciclando gli orari raccolti dal db
-        hour.forEach(range=>{ 
+        let contDay=1;
+        hour.forEach(range=>{
             //quando il periodo cambia creo una nuova slide del carousel con una tabella orari relativa          
             if(period!==`${range.data_inizio_validita}&${range.data_fine_validita}`){
                 if(period!==""){
                     if(rigaOraIncompleta){
                         htmlOrari+=`<td>Chiuso</td></tr>`;
                         rigaOraIncompleta=false;
+                    }
+                    while(contDay<=7){
+                        htmlOrari+=`<tr><td scope="row">${nomiGiorni[contDay]}</td><td>Chiuso</td><td>Chiuso</td></tr>`;
+                        contDay++;
                     }
                     htmlOrari+=`</tbody></table></div>`;
                 }
@@ -847,15 +879,25 @@ async function generaPaginaDettaglioEsperienza(id) {
                 //estraggo gli orari rimuovendo gli ultimi 2 zeri dall'orario derivante dal db (da 09:00:00 lo trasformo con lo slice in 09:00)  
                 const start= range.ora_inizio.slice(0,5);
                 const end= range.ora_fine.slice(0,5);
-                const giorno=range.giorno_settimana;
+                const giorno=range.giorno_settimana;                
+                if(rigaOraIncompleta && giorno!==contDay-1){
+                    htmlOrari+=`<td>Chiuso</td></tr>`;
+                    rigaOraIncompleta = false;
+                }                 
+                while(contDay<giorno){
+                    htmlOrari+=`<tr><td scope="row">${nomiGiorni[contDay]}</td><td>Chiuso</td><td>Chiuso</td></tr>`;
+                    contDay++;
+                }
                 //gestisco la creazione della riga a seconda se l'orario è di mattina o pomeriggio
                 if(start<'13:00'){
+                    contDay=giorno+1;
                     if(rigaOraIncompleta){
                         htmlOrari+=`<td>Chiuso</td></tr>`;
                     }                    
                     htmlOrari+=`<tr><td scope="row">${nomiGiorni[giorno]}</td><td>${start}-${end}</td>`;
                     rigaOraIncompleta=true;
                 }else{
+                    contDay=giorno+1;
                      if(rigaOraIncompleta){
                         htmlOrari+=`<td>${start}-${end}</td></tr>`;
                         rigaOraIncompleta=false;
@@ -868,6 +910,10 @@ async function generaPaginaDettaglioEsperienza(id) {
         if(rigaOraIncompleta){
             htmlOrari+=`<td>Chiuso</td></tr>`;
         } 
+        while(contDay<=7){
+            htmlOrari+=`<tr><td scope="row">${nomiGiorni[contDay]}</td><td>Chiuso</td><td>Chiuso</td></tr>`;
+            contDay++;
+        }
         htmlOrari+=`</tbody></table></div>`;
         const orariCarousel=document.getElementById('hoursCarouselSlides');
         orariCarousel.innerHTML=htmlOrari;     
@@ -883,7 +929,7 @@ async function generaPaginaDettaglioEsperienza(id) {
                 htmlCat+=`<div class="carousel-item ${active}"><div class="catalogue-slide-wrapper">
                 <div class="catalogue-slide-bg" style="background-image: url('images/${item.immagine}');"></div>
                 <div class="catalogue-slide-content text-center">
-                <img src="images/${item.immagine}" class="d-block w-50 mt-3 mx-auto" alt="${item.titolo}">
+                <img src="images/${item.immagine}" class="d-block w-50 mx-auto" alt="${item.titolo}">
                 <h3>${item.titolo}</h3><p>${item.descrizione}</p></div></div></div>`;
             });
             const catCarousel=document.getElementById('catalogeCarouselItems');
@@ -925,6 +971,7 @@ async function generaPaginaDettaglioEsperienza(id) {
         }
     }
     } catch (error) {
+        console.error("Errore dettaglio esperienza:", error);
         appContainer.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
     }
 }
@@ -1200,7 +1247,7 @@ function inizilizzaOrariFlatpickr(){
     aggiungo un listener ai vari campi orari che controlla se vengono premuti i tasti canc o backspace e nel caso azzero il campo*/
     document.querySelectorAll('.time-mat, .time-pom').forEach(input=>{
         input.addEventListener('keydown',(e)=>{
-            if(e.key==='Backsapce' || e.key==='Delete'){
+            if(e.key==='Backspace' || e.key==='Delete'){
                 if(input._flatpickr){
                     input._flatpickr.clear();
                 }

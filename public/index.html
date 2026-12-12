@@ -2,9 +2,10 @@
 <html lang="it">
 
 <head>
+    <script type="text/javascript" src="https://embeds.iubenda.com/widgets/9a0b8fe2-06c3-4792-9ae8-927d31d1eb71.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Museo Digitale</title>
+    <title>xPutignano</title>
     <!-- CSS Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -12,18 +13,18 @@
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.7.0/dist/css/tom-select.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.7.0/dist/js/tom-select.complete.min.js"></script>
     <!-- Flatpickr CDN-->
-     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://npmcdn.com/flatpickr/dist/flatpickr.min.js"></script>
     <script src="https://npmcdn.com/flatpickr/dist/l10n/it.js"></script>
     <!-- web awesome rating CDN-->
-     <!-- Required: default theme + autoloader -->
-        <link rel="stylesheet" href="https://ka-f.webawesome.com/webawesome@3.15.0/styles/themes/default.css" />
-        <script type="module" src="https://ka-f.webawesome.com/webawesome@3.15.0/webawesome.loader.js"></script>
-     <!-- Recommended: utility classes ("CSS Utilities") -->
-        <link rel="stylesheet" href="https://ka-f.webawesome.com/webawesome@3.15.0/styles/utilities.css" />
-     <!-- Optional: CSS reset ("Native Styles") -->
-        <link rel="stylesheet" href="https://ka-f.webawesome.com/webawesome@3.15.0/styles/native.css" />
+    <!-- Required: default theme + autoloader -->
+    <link rel="stylesheet" href="https://ka-f.webawesome.com/webawesome@3.15.0/styles/themes/default.css" />
+    <script type="module" src="https://ka-f.webawesome.com/webawesome@3.15.0/webawesome.loader.js"></script>
+    <!-- Recommended: utility classes ("CSS Utilities") -->
+    <link rel="stylesheet" href="https://ka-f.webawesome.com/webawesome@3.15.0/styles/utilities.css" />
+    <!-- Optional: CSS reset ("Native Styles") -->
+    <link rel="stylesheet" href="https://ka-f.webawesome.com/webawesome@3.15.0/styles/native.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
     <link rel="stylesheet" href="css/style.css">
 </head>
@@ -32,7 +33,7 @@
     <!-- NAVBAR -->
     <nav class="navbar navbar-expand-lg bg-black" data-bs-theme="dark">
         <div class="container-fluid">
-            <a class="navbar-brand" href="#">Navbar</a>
+            <a class="navbar-brand" href="#"><span class="logo"><i>xPutignano</i></span></a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown"
                 aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
@@ -51,39 +52,114 @@
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                             aria-expanded="false">
-                            Dropdown link
+                            Esperienze
                         </a>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="#">Action</a></li>
-                            <li><a class="dropdown-item" href="#">Another action</a></li>
-                            <li><a class="dropdown-item" href="#">Something else here</a></li>
+                        <ul class="dropdown-menu" id="navBarExpList">
+                            
                         </ul>
                     </li>
                 </ul>
-                <ul class="navbar-nav d-flex flex-row gap-3" id="menuUtente">                    
+                <ul class="navbar-nav d-flex flex-row gap-3" id="menuUtente">
                 </ul>
             </div>
         </div>
     </nav>
     <!--AREA PRINCIPALE-->
     <main id="app">
-        <div class="text-center">
-            <p>Caricamento pagina</p>
-        </div>
+        
     </main>
     <!-- FOOTER -->
     <footer class="py-3 my-4">
         <ul class="nav justify-content-center border-bottom pb-3 mb-3">
-            <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary">Home</a></li>
-            <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary">Features</a></li>
-            <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary">Pricing</a></li>
-            <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary">FAQs</a></li>
-            <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary">About</a></li>
+            <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary">Home</a></li>            
+            <li class="nav-item"><a href="https://www.iubenda.com/privacy-policy/60199450" class="nav-link px-2 text-body-secondary" target="_blank" title="Privacy Policy ">Privacy Policy</a></li>
+            <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary iubenda-cs-preferences-link">Preferenze cookie</a></li>
+            <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary" data-bs-toggle="modal" data-bs-target="#termsModal">Termini e condizioni</a></li>
         </ul>
-        <p class="text-center text-body-secondary">© 2025 Company, Inc</p>
+        <p class="text-center text-body-secondary">© 2026 xPutignano</p>
     </footer>
+    <!-- Modal Termini e Condizioni -->
+<div class="modal fade" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title" id="termsModalLabel">Termini e Condizioni d'Uso — XPutignano</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+            </div>
+            <div class="modal-body px-4 py-3 text-body">
+                <p class="text-muted small mb-4">Ultimo aggiornamento: dicembre 2026</p>
+
+                <h6>1. Oggetto del servizio</h6>
+                <p class="small">
+                    I presenti Termini e Condizioni disciplinano l'accesso e l'utilizzo del portale web <strong>XPutignano</strong>, 
+                    dedicato alla scoperta dei luoghi culturali e naturalistici del territorio di Putignano e alla prenotazione 
+                    online di visite ed esperienze guidate. L'utilizzo della piattaforma comporta l'accettazione delle presenti condizioni.
+                </p>
+
+                <h6>2. Registrazione e account utente</h6>
+                <p class="small">
+                    La consultazione del catalogo esperienze e degli orari è libera e non richiede registrazione. 
+                    Per effettuare prenotazioni, gestire le visite attive dalla Dashboard personale o pubblicare valutazioni 
+                    è necessario creare un account fornendo dati veritieri. L'utente è responsabile della custodia delle proprie credenziali di accesso.
+                </p>
+
+                <h6>3. Prenotazioni e disponibilità</h6>
+                <p class="small">
+                    Le prenotazioni sono subordinate alla disponibilità dei posti per il giorno e la fascia oraria indicati nella scheda 
+                    di ciascuna esperienza. La conferma diventa visibile nella sezione <em>Dashboard personale</em> dell'utente. 
+                    Qualora un'attività subisca variazioni organizzative (ad esempio per manutenzione o condizioni meteorologiche), 
+                    la piattaforma si riserva di aggiornare gli orari o informare gli utenti registrati.
+                </p>
+
+                <h6>4. Modifiche e cancellazioni</h6>
+                <p class="small">
+                    Gli utenti sono invitati a comunicare eventuali impossibilità a partecipare con congruo anticipo, utilizzando 
+                    le funzionalità della Dashboard personale (ove disponibili) o scrivendo all'indirizzo di contatto indicato in fondo al presente documento.
+                </p>
+
+                <h6>5. Recensioni e contenuti degli utenti</h6>
+                <p class="small">
+                    Dopo aver preso parte a un'esperienza, gli utenti registrati possono inviare una valutazione e un commento. 
+                    È vietato pubblicare contenuti offensivi, diffamatori, promozionali, falsi o lesivi dei diritti di terzi. 
+                    Il gestore del portale si riserva il diritto di moderare o rimuovere i commenti non conformi.
+                </p>
+
+                <h6>6. Proprietà intellettuale</h6>
+                <p class="small">
+                    Testi, grafica, logo, immagini, video incorporati e codice sorgente di XPutignano sono di proprietà del titolare 
+                    del portale o utilizzati su licenza dei rispettivi autori. Ne è vietata la riproduzione o l'uso commerciale non autorizzato.
+                </p>
+
+                <h6>7. Limitazione di responsabilità</h6>
+                <p class="small">
+                    Il portale si impegna a mantenere accurate le informazioni su luoghi, percorsi e orari, ma non garantisce l'assenza 
+                    di interruzioni tecniche temporanee o variazioni dell'ultimo minuto decise dai gestori dei singoli siti culturali. 
+                    La piattaforma può includere contenuti di terze parti (es. video in streaming o mappe) soggetti alle condizioni dei rispettivi fornitori.
+                </p>
+
+                <h6>8. Privacy e Cookie</h6>
+                <p class="small">
+                    Il trattamento dei dati personali e l'utilizzo dei cookie sono descritti nella <strong>Privacy Policy</strong> 
+                    e nel pannello <strong>Preferenze cookie</strong> accessibili dal footer del sito.
+                </p>
+
+                <h6>9. Legge applicabile e contatti</h6>
+                <p class="small mb-0">
+                    I presenti Termini sono regolati dalla legge italiana. Per informazioni o segnalazioni è possibile contattare il titolare del servizio:<br>
+                    <strong>Titolare:</strong> xPutignano<br>
+                    <strong>Sede:</strong> 70017 Putignano (BA)<br>
+                    <strong>Email:</strong> <a href="mailto:info@xputignano.it">[info@xputignano.it]</a>
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-dark btn-sm" data-bs-dismiss="modal">Chiudi</button>
+            </div>
+        </div>
+    </div>
+</div>
 
     <script src="js/app.js"></script>
+    <script type="text/javascript">(function (w,d) {var loader = function () {var s = d.createElement("script"), tag = d.getElementsByTagName("script")[0]; s.src="https://cdn.iubenda.com/iubenda.js"; tag.parentNode.insertBefore(s,tag);}; if(w.addEventListener){w.addEventListener("load", loader, false);}else if(w.attachEvent){w.attachEvent("onload", loader);}else{w.onload = loader;}})(window, document);</script>
 </body>
 
 
