@@ -1,27 +1,32 @@
 /* css per le card delle mostre*/
+/*stile per i pulsanti del sito*/
 .btn-dark{
     background-color: black;
     color: white;
 }
-
+/*stile per la  parte immagine delle card presenti in home page
+stabilisco un altezza fissa e faccio in modo che l'immagine copra tutto lo spazio con background-size: cover; e background-position: center;*/
 .card-exibition-image{
     height: 200px;
     background-size: cover;
     background-position: center;
+    /*questo 3 stili mi permettono di avere il titolo dell'esperienza sempre in basso rispetto all'immagine*/
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
+    /*lascio spazio al titolo con il padding e lo coloro di bianco*/
     padding: 20px;
     color: white;
+    /*arrotono solo i bordi superiori in quanto quelli inferiori sono ancora interni alla card e quindi do continuità a tutto il contenuto*/
     border-radius: 7px 7px 0px 0px;
 }
-/*per centarer il testo nlle tabelle*/
+/*per centrare il testo nelle tabelle*/
 table td,th{
     text-align: center;
     align-content: center;
 
 }
-/*per gestire i campi orari di flatpickr*/
+/*per gestire i campi orari di flatpickr ed averli con una larghezza uguale per tutti*/
 .time-mat, .time-pom{
     width: 25%;
     text-align: center;
@@ -33,7 +38,7 @@ table td,th{
 .carousel-control-prev, .carousel-control-next{
     top:50%;
 }
-
+/*setto un colore diverso per alcune sezioni delle pagine per avere una separazione visiva dei contenuti*/
 .section-alt{
     background-color: antiquewhite;
 }
@@ -42,45 +47,57 @@ table td,th{
 .parallax-banner{
     position: relative;
     min-height: 320px;
-    background-attachment: fixed;
+    /*quesat è la parte centrale che mi genera l'effetto parallax sull'immagine in quanto tiene ferma l'immagine.
+    Quindi scrollando, l'immagine non si muove con il resto del contenuto e quindi crea quell'effetto che scorrendo si vedono parti diverse dell'immagine.
+    Mi assicuro inoltre che l'immagine copra tutto lo spazione e non venga ripetuta*/
+    background-attachment: fixed; 
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;
 }
-
+/*questa classe mi aiuta ad aggiungere quella patina scura sull'immagine per poter rendere più facile da distinguere all'occhio il contenuto senza mischiarsi con l'immagine di sfondo*/
 .parallax-overlay{
     position: absolute;
     inset: 0;
     background: rgba(0,0,0,0.55);
 }
-
+/*qui gestisco la sezione relativa alla visualizzazione degli item presenti a catalogo per l'esperienza*/
+/*questa prima classe mi permette di tenere le card con un altezza standard evitando l'effetto salto se queste hanno immagini di altezza diversa.
+ */
 .catalogue-slide-wrapper{
     position:relative;
     overflow: hidden;
-    padding: 3rem 1rem;
+    /*lascio spazio in alto per il titolo con il padding*/
+    padding: 5.5rem 1rem 3rem;
     height: 600px;
+    /*Allineo tutti i componenti al centro*/
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    width:100%;    
 }
-
+/*qui gestisco lo sfondo sfocato delle slide*/
 .catalogue-slide-bg{
     position: absolute;
+    /*il blur genera un effetto semitrasparente sui bordi. Quindi allargo lo sfondo con inset in modo che i bordi escano fuori dalla visualizzazione*/
     inset: -20px;
     background-size: cover;
     background-position: center;
+    /*la parte che crea la sfumatura*/
     filter:blur(12px) brightness(0.45);
+    /*qui faccio in modo che si trovi sotto a tutti gli altri elemnti*/
     z-index: 0;
 }
-
+/*gestione del contenuto della slide*/
 .catalogue-slide-content{
+    /*qui faccio in modo che il contenuto finisca sopra lo sfondo e non sotto*/
     position:relative;
     z-index: 1;
     max-width: 750px;
     color:#fff;
 }
-
+/*gestisco lo stile dell'immagine dell'item del catalogo*/
 .catalogue-slide-content img{
     height: 300px;
     width: auto;
@@ -88,21 +105,19 @@ table td,th{
     border-radius: 8px;
     margin-bottom: 1rem;
     margin-top: 1rem;
+    /*creando un ombra creo una sorta di distacco con lo sfondo*/
     box-shadow: 0 10px 30px rgba(0,0,0,0.45);
 }
-
+/*stile che gestisce il titolo. il titolo viene generato fisso sopra al carousel. Per spostarlo dentro la slide del carousel quindi in alto spra l'immagine di sfondo
+lo sposto al centro con  left: 50%; transform: translateX(-50%) e lo porto sopra a tutto con position: absolute; top: 1.5rem; z-index: 2*/
 .catalogue-title{
     position: absolute;
     top:1.5rem;
     left:50%;
     transform: translateX(-50%);
     z-index: 2;
+    /*l'ombra serve a creare un pò di separazione tra il titolo e lo sfondo delle slide del carousel*/
     text-shadow: 0 2px 8px rgba(0,0,0,0.6);
-}
-
-.catalogue-slide-wrapper{
-    width:100%;
-    padding: 5.5rem 1rem 3rem;
 }
 
 /* CSS per home.html*/
@@ -148,6 +163,7 @@ Top e left insieme al translate(-50%, -50%) mi aiutano a sistemare il video cent
     -webkit-box-orient: vertical; /*impila il testo in verticale per permettere al browser di sapere dove parte ogni riga*/
     overflow: hidden;   /*mi serve altrimenti il testo dopo i 3 puntini di sospensione verrebbe visualizzato*/
 }
+/*semplice css per la formattazione della sezione con lo slogan gestisco il colore del testo, il colore di sfondo e l'allineamento del testo*/
 .home-slogan{
     background-color: black;
     color: #fff;
@@ -155,27 +171,34 @@ Top e left insieme al translate(-50%, -50%) mi aiutano a sistemare il video cent
     min-height: 40vh;
     align-content: center;  
 }
+/*riduco la dimensione della sezione slogan sugli schemi piccoli*/
 @media(max-width: 768px){
     .home-slogan{
         min-height: 20vh;
     }
 }
+/*gestione dei font usati nella sezione slogan */
 .home-slogan h1{
     font-family:'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
 }
 .home-slogan h3{
     font-family:'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
 }
+/*css per la formattazione della sezione how to nella home page*/
+/*qui ne gestisco l'immagine di sfondo e lascio spazio intono al contenuto*/
 .home-how-to{
     padding: 10vh;
     background-image: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)), url('../images/grotte.jpg');
 }
+/*qui gestisco i 3 qudrati visualizzati che sono creati com elementi li di un ul allineando gli elemnti al centro e lasciando spazio tra loro con gap*/
 .home-how-to ul{
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
     gap: 15vh;
 }
+/*qui c'è lo stile dei 3 quadrati con il centramento del testo, la gestione dei colori di sfondo e dell'ombra
+con aspect-ratio faccio in modo di avere altezza e larghezza uguali generando il quadrato. Quindi imposto la dimensione in larghezza*/
 .home-how-to li{
     width: 35vh;
     aspect-ratio: 1 / 1;  
@@ -185,7 +208,8 @@ Top e left insieme al translate(-50%, -50%) mi aiutano a sistemare il video cent
     box-shadow: 0 5px 10px rgba(253, 249, 241, 0.45);
     background-color: rgba(253, 249, 241, 0.92);
 }
-
+/*questo è il css dell'accordion delle faq in homepage
+vado ad agire solo sui colori di sfondo dei vari elementi*/
 .accordion-style{
     background-color: rgb(255, 247, 237);
 }
@@ -196,10 +220,7 @@ Top e left insieme al translate(-50%, -50%) mi aiutano a sistemare il video cent
     background-color: rgb(226, 194, 152);
     border-color:rgb(192, 141, 75);
 }
-.iub__us-widget {
-    display: none !important;
-}
-
+/*css per il logo in alto a sinistra per formattare carattere, grassetto, dimensione e larghezza dei caratteri*/
 .logo{
     font-family:'Bodoni MT', Didot, 'Bodoni 72', 'Times New Roman', Times, serif;
     font-weight: bolder;

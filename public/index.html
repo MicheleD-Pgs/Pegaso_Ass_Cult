@@ -29,8 +29,8 @@
     <link rel="stylesheet" href="css/style.css">
 </head>
 
-<body>
-    <!-- NAVBAR -->
+<body class="d-flex flex-column min-vh-100">
+    <!-- NAVBAR con logo e menù principale-->
     <nav class="navbar navbar-expand-lg bg-black" data-bs-theme="dark">
         <div class="container-fluid">
             <a class="navbar-brand" href="#"><span class="logo"><i>xPutignano</i></span></a>
@@ -44,11 +44,8 @@
                         <a class="nav-link active" aria-current="page" href="#" onclick="caricaPagina('home')">Home</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="#">Features</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#" onclick="caricaPagina('register')">Registrati</a>
-                    </li>
+                        <a class="nav-link" href="#" onclick="caricaPagina('putignanoHistory')">Storia</a>
+                    </li>                    
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                             aria-expanded="false">
@@ -64,12 +61,16 @@
             </div>
         </div>
     </nav>
-    <!--AREA PRINCIPALE-->
-    <main id="app">
+    <!--AREA PRINCIPALE qui con js carico le varie pagine che l'utente visita-->
+    <main id="app" class="flex-grow-1">
         
     </main>
-    <!-- FOOTER -->
-    <footer class="py-3 my-4">
+    <!-- FOOTER 
+     qui ho inserito privacy policy, cookie policy, e i termini e condizioni
+     per le prime 2 ho utlizzato il servizio gratuito di iubenda per la generazione che però non contiene i termini e condizioni
+     non essendo a mio avviso fondamentale ai fini del progetto ma volevo creare una piattaforma quanto più vicina alla realtà,
+     ho generato dei termini e condizioni tramite IA e inserito il codice subito dopo il footer che verrà visualizzato una volta cliccato il relativo link-->
+    <footer class="py-3 bg-black mt-auto" data-bs-theme="dark">
         <ul class="nav justify-content-center border-bottom pb-3 mb-3">
             <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary">Home</a></li>            
             <li class="nav-item"><a href="https://www.iubenda.com/privacy-policy/60199450" class="nav-link px-2 text-body-secondary" target="_blank" title="Privacy Policy ">Privacy Policy</a></li>
@@ -159,6 +160,7 @@
 </div>
 
     <script src="js/app.js"></script>
+    <!--script di iubenda per il funzionamento dei cookie e delle relative finestre-->
     <script type="text/javascript">(function (w,d) {var loader = function () {var s = d.createElement("script"), tag = d.getElementsByTagName("script")[0]; s.src="https://cdn.iubenda.com/iubenda.js"; tag.parentNode.insertBefore(s,tag);}; if(w.addEventListener){w.addEventListener("load", loader, false);}else if(w.attachEvent){w.attachEvent("onload", loader);}else{w.onload = loader;}})(window, document);</script>
 </body>
 

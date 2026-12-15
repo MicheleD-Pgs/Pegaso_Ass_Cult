@@ -2,6 +2,7 @@
     <h2>Dashboard</h2>
     <div class="row">
         <div id="dashboardAdminAlert"></div>
+        <!--primo div a sinistra della dashboard riservato per la gestione degli utenti-->
         <div class="col-md-4 mb-4">
             <div class="card shadow-sm mb-3 border-0">
                 <div class="card-header bg-black text-white">Gestisci utenti</div>
@@ -12,6 +13,7 @@
 
                     </select>
                     </div>
+                    <!--il div verrà reso visibile quando selezionato un utente nell'elenco a discesa in alto-->
                     <div id="userDetailsAdminDash" class="d-none mt-4">
                         <table class="table table-bordered align-middle">
 
@@ -39,6 +41,9 @@
         </div>
 
         <div class="col-md-8 mb-4">
+            <!--secondo div a destra della dashboard riservato per la gestione delle esperienze
+            utilizzao un accordion per avere una visualizzazione più pulita e minimale lasciando all'operatore la possibilità
+            di selezionare quale psezione abilitare a seconda delle necessità-->
             <div id="accordion" class="shadow-sm mb-3">
                 <div class="card">
                     <div class="card-header bg-black" id="headingOne">

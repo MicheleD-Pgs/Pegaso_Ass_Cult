@@ -76,6 +76,7 @@ function verificaAdmin(req, res, next) {
 
 // Controller per le esperienze/eventi
 class EsperienzeController {
+    //metodo per la crezione di una nuova esperienza
     static async creaNuovaEsperienza(req, res) {
         try {
             //faccio un primo controllo per vedere se l'immagine è stata caricata
@@ -107,7 +108,8 @@ class EsperienzeController {
                 const matStart=req.body[`mat-start-${day}`];
                 const matEnd=req.body[`mat-end-${day}`];
                 const pomStart=req.body[`pom-start-${day}`];
-                const pomEnd=req.body[`pom-end-${day}`];            
+                const pomEnd=req.body[`pom-end-${day}`];  
+                //inserisco la riga in db se sono compilati data inizio/fine di mattina e/o pomeriggio          
                 if(matStart && matEnd){
                     await db.query(
                         `INSERT INTO esperienze_orari (esperienza_id,giorno_settimana,ora_inizio,ora_fine,data_inizio_validita,data_fine_validita)
@@ -130,6 +132,7 @@ class EsperienzeController {
 
         }
     }
+    //semplice metodo per recuperare l'elenco di tutte le esperienze presenti in db
     static async getEsperienze(req, res) {
         try {
             const [rows] = await db.query('SELECT * FROM esperienze ORDER BY id DESC');
@@ -249,7 +252,7 @@ class EsperienzeController {
                     ); 
                 }
             }
-            res.json({messaggio:'Orari esperienza salavti correttamente'})
+            res.json({messaggio:'Orari esperienza salvati correttamente'})
         } catch (error) {
             console.error('Errore salvataggio orari:', error);
             res.status(500).json({ error: 'Ops qualcosa è andato storto' });
@@ -407,7 +410,7 @@ class UtentiController {
 
     //metodo utilizzato per recuperare le info riguardati un particolare utente per permettere la gestione del tipo di ruolo da parte di un admin
     static async recuperaInfoUtenteSelectAdmin(req, res) {
-        const { id } = req.params;
+        const {id} = req.params;
         try {
             const [user] = await db.query('SELECT id,nome,email,ruolo FROM utenti WHERE id=?', [id]);
             res.json(user[0]);
@@ -419,7 +422,7 @@ class UtentiController {
     //metodo utilizzato per il cambio ruolo utente da admin a visitatore e viceversa
     //il metodo riceve in input l'id dell'utente e il nuovo ruolo e lo applica all'utente tramite una query di UPDATE
     static async aggiornaRuoloUtente(req, res) {
-        const { id, nuovoRuolo } = req.body;
+        const {id, nuovoRuolo} = req.body;
         try {
             await db.query('UPDATE utenti SET ruolo=? WHERE id=?', [nuovoRuolo, id]);
             res.json({ messaggio: `Ruolo utente aggiornato a ${nuovoRuolo}` });
@@ -443,10 +446,12 @@ class CatalogoController{
             res.status(500).json({error:'Ops qualcosa è andato storto'});
         }
     }
+    //metodo per l'inserimento in db di un nuovo item al catalogo dell'esperienza
     static async inserisciItemCatalogo(req,res){
         try {
             const {id}=req.params;
-            const {titolo,descrizione}=req.body;            
+            const {titolo,descrizione}=req.body;  
+            //controllo che tutti i dati siano compilati          
             if(!req.file || !titolo || ! descrizione ){
                 return res.status(400).json({error: 'Tutti i campi sono obbligatori'});
             }
@@ -459,7 +464,7 @@ class CatalogoController{
         }
     }
 }
-
+//controller paer la gestione delle prenotazioni
 class PrenotazioniController{
     //metodo usato per salvare la prenotazione dell'utente nel db
     static async salvaPrenotazione(req, res) {
@@ -477,6 +482,7 @@ class PrenotazioniController{
             res.status(500).json({error:'Ops qualcosa è andato storto'});
         }
     }
+    //metodo per recuperare tutte le prenotazioni di effettuate da un utente da visualizzare nella sua dashboard
     static async getPrenotazioniUtente(req, res){
         try {
             const id=req.utente.id;
@@ -493,15 +499,18 @@ class PrenotazioniController{
         }
     }
 }
-
+//controller per la gestione dei feedback degli utenti
 class FeedbackController{
+    //metodo per il salvataggio del feedback in db
     static async salvaFeedback(req, res) {
         const idUtente=req.utente.id;
         const {id_esperienza,voto,commento}=req.body;
+        //controllo che i cmapi siano compilati
         if(!id_esperienza || !voto || voto===0){
             return res.status(400).json({error:'Compilare tutti i campi correttamente'});
         }
         try {
+            //lascio il commento comunque non obbligatorio
             let comment='';
             if(commento){
                 comment=commento;
@@ -515,6 +524,7 @@ class FeedbackController{
             res.status(500).json({ error: 'Ops qualcosa è andato storto!' });
         }
     }
+    //metodo per recuperare i feedback lasciati dagli utenti per un esperienza da visualizzare poi nellal pagina di dettaglio esperienza
     static async getFeedbackEsperienza(req, res) {        
         try {
             const {id}=req.params;

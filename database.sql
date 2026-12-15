@@ -4,7 +4,7 @@ USE museo_db;
 
 
 -- Creazione dell'utente admin per la gestione del database
-CREATE USER 'admin_museo'@'localhost' IDENTIFIED BY 'passwordMuseoAdm1!'
+CREATE USER 'admin_museo'@'localhost' IDENTIFIED BY 'passwordMuseoAdm1!';
 -- Aggiungo tutti i permessi (scrittura, lettura, ecc..) all'intero database e ricarico la cache con le nuove regole di sicurezza
 GRANT ALL PRIVILEGES ON museo_db.* TO 'admin_museo'@'localhost';
 FLUSH PRIVILEGES;

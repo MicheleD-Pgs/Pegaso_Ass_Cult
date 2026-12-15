@@ -43,11 +43,10 @@ async function caricaPagina(pagina) {
             caricaSelectEsperienze();
             caricaSelectEsprienzePerCatalogo();
             inizilizzaOrariFlatpickr();
-        }
-        document.getElementsByClassName('iub__us-widget')
+        }        
     } catch (error) {
         console.error("Errore: ", error);
-        appContainer.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Errore nel caricamento.</div>`;
+        appContainer.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow" role="alert">Ops, qualcosa è andato storto! Errore nel caricamento.<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
 
@@ -83,7 +82,7 @@ async function caricaEsperienze() {
         document.getElementById('experiencesList').innerHTML = htmlCardSection;
     } catch (error) {
         console.error("Errore nel caricamento delle mostre:", error);
-        appContainer.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Impossibile caricare le mostre in questo momento.</div>`;
+        appContainer.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow" role="alert">Ops, qualcosa è andato storto! Impossibile caricare le mostre in questo momento.<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
 
@@ -110,7 +109,7 @@ async function caricaEsperienzaPerModifica(id) {
         document.getElementById('editNumberExperience').value=exp.telefono;
     } catch (error) {
         console.error("Errore nel caricamento delle esperienze:", error);
-        alertDashAdmin.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Impossibile caricare le mostre in questo momento.</div>`;
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow" role="alert">Ops, qualcosa è andato storto! Impossibile caricare le mostre in questo momento.<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
 
     }
 }
@@ -166,14 +165,17 @@ async function aggiornaEsperienza(event) {
         });
         const dati=await response.json();
         if(response.ok){
-            alertDashAdmin.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;            
+            alertDashAdmin.innerHTML=`<div class="alert alert-success alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.messaggio}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;            
         }else{
-            alertDashAdmin.innerHTML=`<div class="alert alert-danger">${dati.error}</div>`;
+            alertDashAdmin.innerHTML=`<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.error}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
         }
     } catch (error) {
-        alertDashAdmin.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto.</div>`;
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Ops! Qualcosa è andato storto.<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
+/*-----------------------------------------*/
+/*  FUNZIONI PER LA GESTIONE DEGLI UTENTI  */
+/*-----------------------------------------*/
 
 //Funzione per la gestione della registrazione degli utenti
 async function gestisciRegistrazione(event) {
@@ -195,13 +197,13 @@ async function gestisciRegistrazione(event) {
         const data = await response.json();
         //a seconda dell'esito ricevuto avviso l'utente con un alert
         if (response.ok) {
-            alert.innerHTML = `<div class="alert alert-success">${data.messaggio}</div>`;
+            alert.innerHTML = `<div class="alert alert-success alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${data.messaggio}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
             document.getElementById("registerForm").reset();
         } else {
-            alert.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+            alert.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${data.error}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
         }
     } catch (error) {
-        alert.innerHTML = `<div class="alert alert-danger">Errore di connessione</div>`;
+        alert.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Errore di connessione<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
 
@@ -223,7 +225,7 @@ async function gestisciLogin(event) {
         const data = await response.json();
         //a seconda dell'esito ricevuto avviso l'utente con un alert
         if (response.ok) {
-            alert.innerHTML = `<div class="alert alert-success">${data.messaggio}</div>`;
+            alert.innerHTML = `<div class="alert alert-success alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${data.messaggio}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
             document.getElementById("loginForm").reset();
             //salvo i dati nella local storage recuperando i dati dell'utente convertendoli in stringa
             const utenteLoggato = {
@@ -238,10 +240,10 @@ async function gestisciLogin(event) {
             //dato che l'utente ha effettuato il login carico la sua dashboard
             setTimeout(() => caricaPagina('userDashboard'), 1500);
         } else {
-            alert.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+            alert.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${data.error}</div>`;
         }
     } catch (error) {
-        alert.innerHTML = `<div class="alert alert-danger">Errore di connessione</div>`;
+        alert.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Errore di connessione<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
 
@@ -255,12 +257,15 @@ async function aggiornaBarraNavigazione() {
             throw new Error("Errore di rete");
         }        
         ul.innerHTML='';
+        //aggiungo anche una dropdown dinamica per accedere facilmente alle esperienze
         const esperienze = await response.json();
         esperienze.forEach(exp=>{
+            //è una dropdown base di bootstrap, formata da un ul, quindi genere un oggetto li con collegamento ipertestuale annesso per ogni esperienza
             const li=document.createElement('li');
             const a=document.createElement('a');
             a.className='dropdown-item';
             a.href='#';
+            //aggiungo l'evento click per raggiungere la pagina dell'esperienza quando cliccata
             a.addEventListener('click', (e)=>{
                 e.preventDefault();
                 generaPaginaDettaglioEsperienza(exp.id);
@@ -271,6 +276,7 @@ async function aggiornaBarraNavigazione() {
         });
     }catch(error){
         console.error("Errore nel caricamento degli eventi:", error);
+        //se non ci sono esperienze metto soltanto un non disponibile
         if(ul){
             ul.innerHTML = `<li><span class="dropdown-item-text text-muted">Non disponibile</span></li>`;
         }
@@ -313,6 +319,10 @@ function effettuaLogout() {
     caricaPagina('home');
 }
 
+/*----------------------------------------------------------*/
+/*  FUNZIONI DELLA DASHBOARD UTENTE GENERICO                */
+/*----------------------------------------------------------*/
+
 //funzione per l'aggiornamento della password utente nella dashboard
 async function aggiornaPassword(event) {
     event.preventDefault();
@@ -346,13 +356,13 @@ async function aggiornaPassword(event) {
         });
         const dati=await response.json();
         if(response.ok){
-            dashboardAlert.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
+            dashboardAlert.innerHTML=`<div class="alert alert-success alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.messaggio}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
             document.getElementById('passwordUpdateForm').reset();
         }else{
-            dashboardAlert.innerHTML=`<div class="alert alert-danger">${dati.error}</div>`;
+            dashboardAlert.innerHTML=`<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.error}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
         }
     }catch(error){
-        dashboardAlert.innerHTML=`<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+        dashboardAlert.innerHTML=`<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Ops! Qualcosa è andato storto<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
 
@@ -364,7 +374,7 @@ async function aggiornaNome(event){
     const dashboardAlert=document.getElementById('dashboardAlert');
     const datiUtente = JSON.parse(localStorage.getItem('utenteMuseo'));
     if(nome===datiUtente.nome){
-        dashboardAlert.innerHTML=`<div class="alert alert-warning">Il nome inserito è uguale a quello salvato</div>`;
+        dashboardAlert.innerHTML=`<div class="alert alert-warning alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Il nome inserito è uguale a quello salvato<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
         return;
     }    
     try {
@@ -376,18 +386,134 @@ async function aggiornaNome(event){
         });
         const dati=await response.json();
         if(response.ok){
-            dashboardAlert.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
+            dashboardAlert.innerHTML=`<div class="alert alert-success alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.messaggio}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
+            //aggiorno i dati nella localstorage
             datiUtente.nome=nome;
             localStorage.setItem('utenteMuseo', JSON.stringify(datiUtente));
+            //aggiorno il nome nella navbar ricaricando la funzione di creazione
             aggiornaBarraNavigazione();
             document.getElementById('nomeCognomeUpdateForm').reset();
         }else{
-            dashboardAlert.innerHTML=`<div class="alert alert-danger">${dati.error}</div>`;
+            dashboardAlert.innerHTML=`<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.error}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
         }
     } catch (error) {
-        dashboardAlert.innerHTML=`<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+        dashboardAlert.innerHTML=`<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Ops! Qualcosa è andato storto<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
+
+//funzione utilizzata per visualizzare nella dashboard utente l'elenco delle prenotazioni effettuate in una tabella
+async function mostraPrenotazioniUtente() {
+    const elencoPrenotazioni=document.getElementById('elencoPrenotazioni');
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+    let listPrenotazioniHTML=`<table class="table">
+        <thead>
+            <tr>
+            <th scope="col">#</th>
+            <th scope="col">Data prenotazione</th>
+            <th scope="col">Ora prenotazione</th>
+            <th scope="col">Numero biglietti</th>
+            <th scope="col">Titolo</th>
+            <th scope="col">Luogo</th>
+            <th scope="col">Feedback</th>
+            </tr>
+        </thead><tbody>`;
+    try {
+        //recupero tutte le prenotazioni e con un forEach le carico visualizzo a video
+        const response=await fetch('/api/prenotazioni/mie',{headers: {'Authorization':`Bearer ${datiUtente.token}`}});
+        if(!response.ok){
+            throw new Error('Errore nel recupero prenotazioni');
+        }
+        const prenotazioni=await response.json();
+        //se non ci sono prenotazioni interrompo l'esecuzione della funzione
+        if(prenotazioni.length===0){
+            return;
+        }
+        let i=1;
+        //se ci sono prenotazioni genero una riga per ogni prenotazione presente nel db per l'utente
+        //se l'utente non ha lasciato un feedback dell'esperienza visualizza com ultimo campo un pulsante per l'inserimento del feedback
+        //se lo ha lasciato viene visualizzata la valutazione
+        prenotazioni.forEach(pren=>{
+            const data=new Date(pren.data_visita).toLocaleDateString('it-IT');
+            const ora=pren.ora_visita.slice(0, 5);
+            listPrenotazioniHTML+=`<tr><th scope="row">${i}</th>
+            <td>${data}</td>
+            <td>${ora}</td>
+            <td>${pren.numero_biglietti}</td>
+            <td>${pren.titolo}</td>
+            <td>${pren.luogo}</td>`;
+            if(pren.voto){
+                listPrenotazioniHTML+=`<td><wa-rating label="Rating" disabled value="${pren.voto}"></wa-rating></td></tr>`;
+            }else{
+                //dato che il titolo dell'esperienza potrebbe contenere degli apostrofi che andrebbero poi a creare problemi con l'istruzione successiva, nel caso '${title}' (ci sono 2 apici intorno alla variabile)
+                //aggiungo un carattere di escape davanti ad eventuali apostrofi, proteggendomi in questo modo da aventuali errori 
+                let title=pren.titolo.replace(/'/g, "\\'");
+                listPrenotazioniHTML+=`<td><button onclick="mostraFormValutazione(${pren.id_esperienza}, '${title}')">Valuta</button></td></tr>`;
+            }
+            i++;
+        });   
+        listPrenotazioniHTML+=`</tbody></table>`;     
+        elencoPrenotazioni.innerHTML=listPrenotazioniHTML;    
+    } catch (error) {
+        console.error('Errore caricamento prenotazioni:', error);
+    }
+}
+//funzione utilizzata per il salvataggio del feedback sull'esperienza da parte dell'utente
+async function salvaFeedback(event) {
+    event.preventDefault();
+    const dashboardAlert = document.getElementById('dashboardAlert');
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+    const id_esperienza = document.getElementById('idExperience').value;
+    const voto = Number(document.getElementById('rating').value);
+    const commento = document.getElementById('commentRating').value;
+    //controllo se il valore del voto inserito è presente e superiore al minimo (1) altrimenti blocco l'inserimento in db
+    if(!voto || voto<1){
+        dashboardAlert.innerHTML = `<div class="alert alert-warning alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Dai una valutazione all'esperienza.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
+        return;
+    }
+    //invio i dati al metodo per il salvataggio in db
+    try {
+        const response=await fetch(`/api/feedback`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json','Authorization':`Bearer ${datiUtente.token}`},
+            body: JSON.stringify({
+                id_esperienza: id_esperienza,
+                voto: voto,
+                commento:commento                
+            })
+        });
+        const dati=await response.json();
+        if(response.ok){
+            //se tutto va a buon fine aggiorno la tabella delle prenotazioni con il feedback inserito
+            dashboardAlert.innerHTML=`<div class="alert alert-success alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.messaggio}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`; 
+            document.getElementById('experienceRating').classList.add('d-none');  
+            mostraPrenotazioniUtente();
+        }else{
+            dashboardAlert.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.error}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
+        }
+    } catch (error) {
+        dashboardAlert.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Ops! Qualcosa è andato storto
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
+    }
+}
+//funzione per mostrare il form per lasciare il feedback nella dashboard utente
+//semplicemente azzeraa il form e lo mostra togliendo la classe d-none
+function mostraFormValutazione(idEsperienza, titolo){    
+    const titoloForm=document.getElementById("experienceTitleRating");
+    const formDiv=document.getElementById("experienceRating");
+    const form=document.getElementById("experienceRatingForm");
+    form.reset();
+    document.getElementById('rating').value = 0;
+    document.getElementById("idExperience").value=idEsperienza;
+    titoloForm.innerHTML=titolo;
+    formDiv.classList.remove('d-none');    
+}
+
+/*-----------------------------------------------------------------------------------*/
+/*      FUNZIONI PER LA GESTIONE DELLA DASHBOARD ADMIN                               */
+/*-----------------------------------------------------------------------------------*/
 
 /*funzione per la gestionde del caricamento degli utenti nella select della dashboard admin
 per permettere agli admin di selezionare un utente e poi procedere al cambio ruolo (admin/visitatore)*/
@@ -432,13 +558,13 @@ async function caricaUtentiSelectDashboardAdmin() {
 
     } catch (error) {
         const alertDashAdmin=document.getElementById('dashboardAdminAlert');
-        alertDashAdmin.innerHTML = `<div class="alert alert-danger" role="alert">Ops, qualcosa è andato storto! Impossibile caricare gli utenti in questo momento.</div>`;
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow" role="alert">Ops, qualcosa è andato storto! Impossibile caricare gli utenti in questo momento.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
     
 }
 
-/*funzione utilizzata per visualizzare il dettaglio dell'utente selezionato dall'admin
- */
+//funzione utilizzata per visualizzare il dettaglio dell'utente selezionato dall'admin in una tabellina sotto la tomselect
 async function mostraDettagliUtenteDashboardAdmin(userID) {
     const tabellaDettaglio=document.getElementById('userDetailsAdminDash');
     const alertDashAdmin=document.getElementById('dashboardAdminAlert');
@@ -464,13 +590,13 @@ async function mostraDettagliUtenteDashboardAdmin(userID) {
         //la tabella del dettaglio è pronta per essere visualizzata quindi rimuovo la classe che la nasconde all'utente
         tabellaDettaglio.classList.remove('d-none');
     } catch (error) {
-        alertDashAdmin.innerHTML = `<div class="alert alert-danger">Ops qualcosa è andato storto!</div>`;
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Ops qualcosa è andato storto!
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
 
 /*funzione utilizzata per la gestione del cambio ruolo di un utente da visitatore ad admin e viceversa
-La funzione richiama la rotta per il metodo aggiornaRuoloUtente che permette di modificare il ruolo dell'utente 
-*/
+La funzione richiama la rotta per il metodo aggiornaRuoloUtente che permette di modificare il ruolo dell'utente */
 async function cambiaRuoloUtente(userID, nuovoRuolo) {
     const alertDashAdmin=document.getElementById('dashboardAdminAlert');
     const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
@@ -486,16 +612,23 @@ async function cambiaRuoloUtente(userID, nuovoRuolo) {
         });
         const dati=await response.json();
         if(response.ok){
-            alertDashAdmin.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
+            alertDashAdmin.innerHTML=`<div class="alert alert-success alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.messaggio}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
             //ricarico la tabella dettaglio dato che il ruolo utente è cambiato
             mostraDettagliUtenteDashboardAdmin(userID);
         }else{
-            alertDashAdmin.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
+            alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.error}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
         }
     } catch (error) {
-        alertDashAdmin.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Ops! Qualcosa è andato storto
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
+
+/*---------------------------------------------------------------------*/
+/*      FUNZIONI PER LA GESTIONE DELLE ESPERIENZE LATO ADMIN           */
+/*---------------------------------------------------------------------*/
 
 /*
 funzione per l'inizializzazione del form id=inserimentoNuovaEsperienzaForm (dashboardAdmin.html) che permette l'inserimento della nuova esperienza.
@@ -578,16 +711,21 @@ async function inserisciNuovaEsperienza(event) {
         if(response.ok){
             //se tutto va a buon fine ricarico la pagina, in questo modo l'esperienza appena inserità comparirà nelle varie select presenti nella paginasudo 
             await caricaPagina('dashboardAdmin');
-            document.getElementById('dashboardAdminAlert').innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;            
+            document.getElementById('dashboardAdminAlert').innerHTML=`<div class="alert alert-success alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.messaggio}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;            
             
         }else{
-            alertDashAdmin.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
+            alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.error}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
         }
     } catch (error) {
-        alertDashAdmin.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Ops! Qualcosa è andato storto
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
 
+//creo questo array di appoggio da utilizzare per caricare gli orari con caricaPeriodiModificaEsperienza e visualizzare gli orari con mostraOrariPeriodo
+//quando l'utente cambia il periodo nel menù a tendina dei periodi
 let orariEsperienza=[];
 
 //funzione utilizzata per caricare  le esperienze nella select del form di modifica dei periodi/orari
@@ -612,9 +750,9 @@ async function caricaSelectEsperienze() {
         }
         //caricate le esperienze posso inizializzare la tomselect aggiungendo una funzione per il recupero dei periodi quando viene selezionata un esperienza con l'evento onChange
         new TomSelect('#editHourExperienceSelect',{
-            create:false,
-            sortField:{field:'text',direction:'asc'},
-            onChange:function(idEsperienza){
+            create:false,   //evito che l'amministratore crei altre voci dalla tomselect
+            sortField:{field:'text',direction:'asc'},   //ordino i valori nella tomselect in ordine alfabetico
+            onChange:function(idEsperienza){    //aggiungo la gestione dell'evento di cambio di selezione dell'esperienza
             if(idEsperienza){
                 caricaPeriodiModificaEsperienza(idEsperienza);
             }else{
@@ -667,7 +805,7 @@ async function caricaPeriodiModificaEsperienza(idEsperienza) {
                 opt.textContent=`${start} - ${end}`;
                 selectPeriodi.appendChild(opt);
         });
-        //infine per permettere l'inserimento di un nuovo periodo aggiungo un opzione apposita per segnalare al metodo di creazione che è un nuovo periodo
+        //infine per permettere l'inserimento di un nuovo periodo aggiungo un opzione apposita per segnalare al metodo di creazione che è un nuovo periodo segnalato dal valore 'NUOVO'
         const optNewPeriod=document.createElement('option');
         optNewPeriod.value='NUOVO';
         optNewPeriod.textContent=`Aggiungi un nuovo periodo`;
@@ -678,7 +816,7 @@ async function caricaPeriodiModificaEsperienza(idEsperienza) {
     }
 }
 
-
+//funzione richiamata per aggiornare gli orari del periodo selezionato quando l'utente vuole modificare gli orari di un esperienza
 async function mostraOrariPeriodo() {
     const periodo=document.getElementById('editPeriodExperienceSelect').value;
     const formOrari=document.getElementById('modificaPeriodoEsperienzaForm');
@@ -700,6 +838,7 @@ async function mostraOrariPeriodo() {
         const [dataInizio, dataFine]=periodo.split('&');
         document.getElementById('startDateEditExperience').value=dataInizio;
         document.getElementById('endDateEditExperience').value=dataFine;
+        //recupero gli orari relativi solo al periodo preso in considerazione con il filter su orariEsperienza
         const orariPeriodo=orariEsperienza.filter(per=>per.data_inizio_validita===dataInizio && per.data_fine_validita===dataFine);
         orariPeriodo.forEach(orari=>{
             //utilizzo lo slice perchè mariaDB salva l'orario come es 09:00:00 gli ultimi 2 zeri però non li posso inserire nel campo come input e quindi li rimuovo salla stringa
@@ -715,6 +854,7 @@ async function mostraOrariPeriodo() {
             //con il querySelector rieso a selezionare i campi corretti per l'orario formando la stringa del nome dai vari dati recuperati dal db e vi inserisco il valore orario
             const inputStart=formOrari.querySelector(`[name="edit-${fasciaOraria}-start-${orari.giorno_settimana}"]`);
             const inputEnd=formOrari.querySelector(`[name="edit-${fasciaOraria}-end-${orari.giorno_settimana}"]`);
+            //e quindi posso settare gli orari di inizio e fine validità per la selezione degli orari di mattina e pomeriggio
             if(inputStart._flatpickr){
                 inputStart._flatpickr.setDate(start);
             }
@@ -751,17 +891,20 @@ async function salvaOrariPeriodoEsperienza(event) {
         });
         const dati=await response.json();
         if(response.ok){
-            alertDashAdmin.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
+            alertDashAdmin.innerHTML=`<div class="alert alert-success alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.messaggio}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
             //aggiorno l'elenco dei periodo nell'elenco a discesa
             caricaPeriodiModificaEsperienza(idEsperienza);
         }else{
-            alertDashAdmin.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
+            alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.error}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
         }
     } catch (error) {
-        alertDashAdmin.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto.</div>`;
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Ops! Qualcosa è andato storto.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
-//funzione che carica le esperienze nella select per la selezione delle esperienze per l'inserimento di elementi nel catalogo
+//funzione che carica le esperienze nella select relativa alla selezione delle esperienze per l'inserimento di elementi nel catalogo
 async function caricaSelectEsprienzePerCatalogo() {
     const selectExp=document.getElementById('addItemExperienceSelect');
     const form=document.getElementById('inserisciItemEsperienzaForm');
@@ -795,7 +938,7 @@ async function caricaSelectEsprienzePerCatalogo() {
     //aggiungo il listener per l'evento submit del form per l'inserimento dell'item a catalogo
     form.addEventListener('submit', inserisciItemCatalogo);
 }
-//funzione che permette di caricare un elemento a catalog per l'esperienza selzionata
+//funzione che permette di caricare un elemento a catalogo per l'esperienza selezionata
 async function inserisciItemCatalogo(event) {
     event.preventDefault();
     const alertDashAdmin=document.getElementById('dashboardAdminAlert');
@@ -812,17 +955,26 @@ async function inserisciItemCatalogo(event) {
         });
         const dati=await response.json();
         if(response.ok){
-            alertDashAdmin.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`;
+            alertDashAdmin.innerHTML=`<div class="alert alert-success alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.messaggio}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
             form.reset();            
         }else{
-            alertDashAdmin.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
+            alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.error}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
         }
     } catch (error) {
-        alertDashAdmin.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Ops! Qualcosa è andato storto
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
-
+/*-----------------------------------------------------------------------------*/
+/*      FUNZIONE PER LA GESTIONE DELLA PAGINA ESPERIENZA PER IL VISITATORE     */
+/*------------------------------------------------------------------------------*/
 //funzione per la generazione della pagina di dettaglio dell'esperienza
+//avendo scelto di inserire nel database solo gli orari di apertura dei giorni della settimana ovviamente può capitare che dei giorni non siano presenti
+//perchè giorno di chiusura. Dato che voglio visualizzare lato visitatore tutta la settimana, anche le giornate di chiusura, gestisco la creazione della
+//tabella di output per la pagina aiutandomi con una variabile di controllo boleana rigaOraIncompleta che mi permette di chiudere eventuali righe in cui 
+//la giornata è aperta solo la mattina o il pomeriggio o le giornate intere di chiusura, creando righe senza orari ma solo con la scritta chiuso
 async function generaPaginaDettaglioEsperienza(id) {
     try {
         //recupero le info necessarie alla creazione della pagina dalle varie rotte
@@ -930,7 +1082,7 @@ async function generaPaginaDettaglioEsperienza(id) {
                 <div class="catalogue-slide-bg" style="background-image: url('images/${item.immagine}');"></div>
                 <div class="catalogue-slide-content text-center">
                 <img src="images/${item.immagine}" class="d-block w-50 mx-auto" alt="${item.titolo}">
-                <h3>${item.titolo}</h3><p>${item.descrizione}</p></div></div></div>`;
+                <h3>${item.titolo}</h3><p>${item.descrizione}</p></div></div></div>`;//utilizzo l'immagine del catalogo come sfondo del div sfocandola con il css
             });
             const catCarousel=document.getElementById('catalogeCarouselItems');
             catCarousel.innerHTML=htmlCat;
@@ -949,7 +1101,10 @@ async function generaPaginaDettaglioEsperienza(id) {
            </a></div>
            <div class='mb-3'><strong>Contatto: </strong><a href="tel:${exp.telefono.replace(/\s+/g, '')}" class="link-dark">
               ${exp.telefono}
-           </a></div>`;
+           </a></div>`; //evito che nel link cliccabile del telefono finiscano spazi indesiderati con il replace, sfrutto un espressione regolare in cui:
+           //->\s tolgo tutti gli spazi
+           //->+ toglie eventuali spazi doppi otripli perchè indica tutti i caratteri consecutivi
+           //->g indica che la sostituzione deve avvenire per tutta la riga, senza toglierebbe solo il primo spazio nella stringa
     const experienceContact=document.getElementById('experienceContacts');
     experienceContact.innerHTML=htmlContact;
     //se ci sono feedback sull'esperienza questi vengono caricati creando una serie di card per ogni valutazione
@@ -972,9 +1127,15 @@ async function generaPaginaDettaglioEsperienza(id) {
     }
     } catch (error) {
         console.error("Errore dettaglio esperienza:", error);
-        appContainer.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+        appContainer.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Ops! Qualcosa è andato storto
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
+
+/*----------------------------------------------------------------------------------------------*/
+/*     FUNZIONI RELATIVE ALLA GESTIONE DELL'INSERIMENTO DELLA PRENOTAZIONE LATO VISITATORE      */
+/*----------------------------------------------------------------------------------------------*/
+
 // funzione utilizzata per la creazione del calendario per effettuare la prenotazione dell'esperienza
 async function caricaCalendarioPrenotazione(idEsperienza) {
     const response=await fetch(`/api/esperienze/${idEsperienza}/orari`);
@@ -1009,7 +1170,7 @@ async function caricaCalendarioPrenotazione(idEsperienza) {
                 return fasceOrariePerData(date).length>0
             }
         ],
-        onChange: function(selectedDates){
+        onChange: function(selectedDates){  //recupera le fasce orarie relative al giorno selezionato e con creazioneSlotOrari crea i bottoni con gli orari
             if(selectedDates.length>0){
                 const fasceOrarie=fasceOrariePerData(selectedDates[0]);
                 creazioneSlotOrari(fasceOrarie, formattaData(selectedDates[0]),idEsperienza)
@@ -1033,8 +1194,13 @@ function creazioneSlotOrari(fasceOrarie, data, idEsperienza) {
         //fatta la conversione in minuti procedo alla creazione di un pulsante per ogni mezz'ora
         //l'ultimo pulsante creato è mezz'ora prima l'orario di chiusura
         for(let min=oraInizioMinuti; min<=oraFineMinuti-30; min+=30){
+            //riconverto i minuti in ora dividendo il valore di minuti con 60 e con Math.floor tolgo i decimali, così ho l'ora pulita
+            //quindi con padStart faccio in modo che tutte le ore siano composte da due cifre per dare uniformità ai pulsanti generati
+            //es se l'ora ricavata dal calcolo è 8 allora aggiunge uno zero trasformandola in 08
             const ora=String(Math.floor(min/60)).padStart(2,'0');
+            //per i minuti faccio più o meno la stessa cosa delle ore, ma invece della divisione uso il modulo così lavoro con i minuti restati
             const minuti=String(min%60).padStart(2,'0');
+            //creo quindi il pulsante
             const orarioButton=`${ora}:${minuti}`;
             const button=document.createElement('button');
             button.type='button';
@@ -1055,7 +1221,8 @@ async function caricaPaginaPrenotazione(idEsperienza) {
     //se l'utente non è loggato allora gli faccio fare il login altrimenti procedo con la pagina di prenotazione
     if(!utente){
         await caricaPagina('login');
-        document.getElementById('login-alert').innerHTML=`<div class="alert alert-warning">Devi fare il login per effettuare una prenotazione</div>`;
+        document.getElementById('login-alert').innerHTML=`<div class="alert alert-warning alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Devi fare il login per effettuare una prenotazione
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
         return;
     }
     const response=await fetch('booking.html');
@@ -1099,115 +1266,23 @@ async function salvaPrenotazione(idEsperienza, data, orario) {
         });
         const dati=await response.json();
         if(response.ok){
-            alert.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`; 
+            alert.innerHTML=`<div class="alert alert-success alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.messaggio}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`; 
             document.getElementById('bookingConfirmDiv').classList.add('d-none');  
         }else{
-            alert.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
+            alert.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.error}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
         }
     } catch (error) {
-        alert.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
+        alert.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Ops! Qualcosa è andato storto
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
 
-async function mostraPrenotazioniUtente() {
-    const elencoPrenotazioni=document.getElementById('elencoPrenotazioni');
-    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
-    let listPrenotazioniHTML=`<table class="table">
-        <thead>
-            <tr>
-            <th scope="col">#</th>
-            <th scope="col">Data prenotazione</th>
-            <th scope="col">Ora prenotazione</th>
-            <th scope="col">Numero biglietti</th>
-            <th scope="col">Titolo</th>
-            <th scope="col">Luogo</th>
-            <th scope="col">Feedback</th>
-            </tr>
-        </thead><tbody>`;
-    try {
-        //recupero tutte le prenotazioni e con un forEach le carico visualizzo a video
-        const response=await fetch('/api/prenotazioni/mie',{headers: {'Authorization':`Bearer ${datiUtente.token}`}});
-        if(!response.ok){
-            throw new Error('Errore nel recupero prenotazioni');
-        }
-        const prenotazioni=await response.json();
-        if(prenotazioni.length===0){
-            return;
-        }
-        let i=1;
-        prenotazioni.forEach(pren=>{
-            const data=new Date(pren.data_visita).toLocaleDateString('it-IT');
-            const ora=pren.ora_visita.slice(0, 5);
-            listPrenotazioniHTML+=`<tr><th scope="row">${i}</th>
-            <td>${data}</td>
-            <td>${ora}</td>
-            <td>${pren.numero_biglietti}</td>
-            <td>${pren.titolo}</td>
-            <td>${pren.luogo}</td>`;
-            if(pren.voto){
-                listPrenotazioniHTML+=`<td><wa-rating label="Rating" disabled value="${pren.voto}"></wa-rating></td></tr>`;
-            }else{
-                let title=pren.titolo.replace(/'/g, "\\'");
-                listPrenotazioniHTML+=`<td><button onclick="mostraFormValutazione(${pren.id_esperienza}, '${title}')">Valuta</button></td></tr>`;
-            }
-            i++;
-        });   
-        listPrenotazioniHTML+=`</tbody></table>`;     
-        elencoPrenotazioni.innerHTML=listPrenotazioniHTML;    
-    } catch (error) {
-        console.error('Errore caricamento prenotazioni:', error);
-    }
-}
-
-async function salvaFeedback(event) {
-    event.preventDefault();
-    const dashboardAlert = document.getElementById('dashboardAlert');
-    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
-    const id_esperienza = document.getElementById('idExperience').value;
-    const voto = Number(document.getElementById('rating').value);
-    const commento = document.getElementById('commentRating').value;
-    if(!voto || voto<1){
-        dashboardAlert.innerHTML = `<div class="alert alert-warning">Dai una valutazione all'esperienza.</div>`;
-        return;
-    }
-    //invio i dati al metodo per il salvataggio in db
-    try {
-        const response=await fetch(`/api/feedback`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json','Authorization':`Bearer ${datiUtente.token}`},
-            body: JSON.stringify({
-                id_esperienza: id_esperienza,
-                voto: voto,
-                commento:commento                
-            })
-        });
-        const dati=await response.json();
-        if(response.ok){
-            dashboardAlert.innerHTML=`<div class="alert alert-success">${dati.messaggio}</div>`; 
-            document.getElementById('experienceRating').classList.add('d-none');  
-            mostraPrenotazioniUtente();
-        }else{
-            dashboardAlert.innerHTML = `<div class="alert alert-danger">${dati.error}</div>`;
-        }
-    } catch (error) {
-        dashboardAlert.innerHTML = `<div class="alert alert-danger">Ops! Qualcosa è andato storto</div>`;
-    }
-}
-//funzione per mostrare il form per lasciare il feedback nella dashboard utente
-//semplicemente azzeraa il form e lo mostra togliendo la classe d-none
-function mostraFormValutazione(idEsperienza, titolo){    
-    const titoloForm=document.getElementById("experienceTitleRating");
-    const formDiv=document.getElementById("experienceRating");
-    const form=document.getElementById("experienceRatingForm");
-    form.reset();
-    document.getElementById('rating').value = 0;
-    document.getElementById("idExperience").value=idEsperienza;
-    titoloForm.innerHTML=titolo;
-    formDiv.classList.remove('d-none');    
-}
 //funzione di controllo se il token è valido o meno. 
 /*facendo dei test mi sono accorto che se riavviavo il progetto in un secondo momento, dopo averlo eseguito, alcune funzionalità non andavano correttamente
-questo perchè il token risultava scaduto. E' stato necessario implementare questa funzione per gestire il problema, facendo un controllo sulla scadenza del token contenuta nel payload*/
+questo perchè il token risultava scaduto e non gestivo in alcun modo questa problematica generando errori. 
+E' stato necessario implementare questa funzione per gestire il problema, facendo un controllo sulla scadenza del token contenuta nel payload*/
 function tokenScaduto(token){
     try {
         //divido il token sui punti con split e prendo l'elemento di indice 1 che è il payload che contiene la data di scadenza che mi serve in questo caso
@@ -1221,17 +1296,25 @@ function tokenScaduto(token){
         return true;
     }
 }
-//funzione utilizzata per inizializzare i campi orari di flatpickr. Inizialmente avevo usato input="time" ma non dava correttamente i range di minuti ma teneva conto dell'orario attuale
-//es. se sono le 11:47 quando sto seelzionando gli orari invece di darmi nei minuti le opzioni: 00,15,30,45 mi dava 00,15,30,48. Voglio evitare questo comportamento e quindi utilizzo flatpick dato che lo avevo gia inserito nel progetto
+//funzione utilizzata per inizializzare i campi orari di flatpickr. Inizialmente avevo usato input="time" che dava correttamente i range di minuti ma teneva conto dell'orario attuale
+//es. se sono le 11:47 quando sto seelzionando gli orari invece di darmi nei minuti le opzioni: 00,15,30,45 mi dava 00,15,30,47. Voglio evitare questo comportamento e quindi utilizzo flatpick dato che lo avevo gia inserito nel progetto
 function inizilizzaOrariFlatpickr(){
     flatpickr('.time-mat',{
-        enableTime: true,
-        noCalendar: true,
-        dateFormat:'H:i',
-        time_24hr:true,
-        minuteIncrement: 15,
-        minTime:'00:00',
-        maxTime:'14:00'
+        enableTime: true,   //attivo la selezione per ore e minuti
+        noCalendar: true,   //disabilito il calendario
+        dateFormat:'H:i',   //imposto il formato orario come HH:mm
+        time_24hr:true,     //imposto il formato orario sulle 24h e non divisione tra am e pm
+        minuteIncrement: 15,    //imposto l'incremento dei minuti in step di 15 minuti l'uno
+        minTime:'00:00',        //imposto l'orario minimo selezionabile per la mattina
+        maxTime:'14:00',        //imposto l'orario massimo selezionabile per la mattina
+        //voglio evitare che l'utente inserisca un valore di minuti 'custom' es 33 minuti ma voglio mantenermi sulla selezione dei 15 minuti
+        //quindi quando viene caricato il componente disabilito la modifica da tastiera lasciando la sola possibilità di scorrere i minuti tramite frecce
+        //anche se utilizzo solo la variabile instance flatpickr richiede comunque 3 argomenti in quest'ordine quindi sono cotretto a riempire i primi 2 argomenti anche se non li uso
+        onReady: (selectedDates, dateStr, instance) => {    
+        if (instance.minuteElement) {
+            instance.minuteElement.readOnly = true;
+        }
+        }
     });
     flatpickr('.time-pom',{
         enableTime: true,
@@ -1239,8 +1322,13 @@ function inizilizzaOrariFlatpickr(){
         dateFormat:'H:i',
         time_24hr:true,
         minuteIncrement: 15,
-        minTime:'13:00',
-        maxTime:'23:45'
+        minTime:'13:00',    //l'unica differenza con gli orari della mattina sono l'ora di inizio e di fine
+        maxTime:'23:45',
+        onReady: (selectedDates, dateStr, instance) => {
+        if (instance.minuteElement) {
+            instance.minuteElement.readOnly = true;
+        }
+        }
     });
     /*essendo i campi orari di flatpickr campi di testo e volendo limitare l'inputazione degli orari ai valori preimpostati, così come appena impostati non posso cancellare un orario inputato per errore nel campo una volta inserito
     quindi per ovviare a questo problema (tenendo limitata la scelta, se lasciassi la scelta libera potrei semplicemente aggiungere alle 2 configurazioni allowInput:true),
