@@ -498,6 +498,35 @@ class PrenotazioniController{
             res.status(500).json({error:'Ops qualcosa è andato storto'});
         }
     }
+    //metodo per recuperare tutte le prenotazioni da visualizzare nella dashboard admin
+    static async getPrenotazioniAll(req, res){
+        try {            
+            const [prenotazioni]=await db.query(`SELECT 
+                DATE_FORMAT(prenotazioni.data_visita, '%Y-%m-%d') AS data_visita,
+                ora_visita,numero_biglietti, titolo, prenotazioni.id, nome
+                 FROM prenotazioni LEFT JOIN esperienze ON prenotazioni.id_esperienza=esperienze.id  
+                 LEFT JOIN utenti ON prenotazioni.id_utente=utenti.id                
+                 ORDER BY data_visita ASC, ora_visita ASC`);
+            res.json(prenotazioni);
+        } catch (error) {
+            console.error('Errore nel recupero delle prenotazioni:', error);
+            res.status(500).json({error:'Ops qualcosa è andato storto'});
+        }
+    }
+    //metodo per eliminare una prenotazione lato admin. Ricevo in input l'id della prenotazione per cancellarla dal db
+    static async deletePrenotazione(req, res){
+        try {     
+            const {id}=req.params;       
+            const [result]=await db.query(`DELETE FROM prenotazioni WHERE id=?`,[id]);
+            if(result.affectedRows===0){
+                return res.status(404).json({error:'Prenotazione non trovata'})
+            }
+            res.json({messaggio:'Prenotazione annullata'});
+        } catch (error) {
+            console.error('Errore nella cancellazione delle prenotazioni:', error);
+            res.status(500).json({error:'Ops qualcosa è andato storto'});
+        }
+    }
 }
 //controller per la gestione dei feedback degli utenti
 class FeedbackController{
@@ -564,9 +593,12 @@ app.get('/api/utenti/dettaglio/:id', verificaToken, verificaAdmin, UtentiControl
 app.put('/api/utenti/updateRole', verificaToken, verificaAdmin, UtentiController.aggiornaRuoloUtente);
 app.post('/api/esperienze', verificaToken, verificaAdmin, upload.single('immagine_luogo'), EsperienzeController.creaNuovaEsperienza);
 app.get('/api/luoghi', verificaToken, verificaAdmin, EsperienzeController.getLuoghi);
+app.get('/api/prenotazioni/tutte', verificaToken, verificaAdmin, PrenotazioniController.getPrenotazioniAll);
+app.delete('/api/prenotazioni/delete/:id', verificaToken, verificaAdmin, PrenotazioniController.deletePrenotazione);
 app.put('/api/esperienze/:id', verificaToken, verificaAdmin, upload.single('immagine_luogo'), EsperienzeController.updateEsperienza);
 app.post('/api/esperienze/:id/orari', verificaToken, verificaAdmin, EsperienzeController.salvaOrariEsperienza);
 app.post('/api/esperienze/:id/catalogo', verificaToken, verificaAdmin, upload.single('immagine_catalogo'), CatalogoController.inserisciItemCatalogo);
+
 
 //avvio il server
 app.listen(PORT, () => {

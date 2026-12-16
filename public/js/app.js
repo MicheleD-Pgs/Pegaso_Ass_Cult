@@ -43,6 +43,7 @@ async function caricaPagina(pagina) {
             caricaSelectEsperienze();
             caricaSelectEsprienzePerCatalogo();
             inizilizzaOrariFlatpickr();
+            visualizzaTuttePrenotazioniDashAdmin();
         }        
     } catch (error) {
         console.error("Errore: ", error);
@@ -967,6 +968,85 @@ async function inserisciItemCatalogo(event) {
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
+
+
+/*---------------------------------------------------------------------*/
+/*      FUNZIONI PER LA GESTIONE DELLE PRENOTAZIONI LATO ADMIN         */
+/*---------------------------------------------------------------------*/
+
+async function visualizzaTuttePrenotazioniDashAdmin() {
+    const alertDashAdmin=document.getElementById('dashboardAdminAlert');
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+    try {
+        let tabellaHTML='';
+        const response=await fetch('/api/prenotazioni/tutte',{
+            headers: {'Authorization': `Bearer ${datiUtente.token}`}
+        });
+        const prenotazioni=await response.json();
+        if(prenotazioni.length===0){
+            tabellaHTML='<p>Non ci sono prenotazioni</p>';
+        }else{
+            tabellaHTML=`<table class="table">
+                <thead>
+                    <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Data prenotazione</th>
+                    <th scope="col">Ora prenotazione</th>
+                    <th scope="col">Numero biglietti</th>
+                    <th scope="col">Titolo</th>                    
+                    <th scope="col">Utente</th>
+                    <th scope="col"></th>
+                    </tr>
+                </thead><tbody>`;
+            let i=1;
+            prenotazioni.forEach(pren=>{
+            const data=new Date(pren.data_visita).toLocaleDateString('it-IT');
+            const ora=pren.ora_visita.slice(0, 5);
+            let title=pren.titolo.replace(/'/g, "\\'");
+            tabellaHTML+=`<tr><th scope="row">${i}</th>
+            <td>${data}</td>
+            <td>${ora}</td>
+            <td>${pren.numero_biglietti}</td>
+            <td>${title}</td>
+            <td>${pren.nome}</td>
+            <td><button onclick="annullaPrenotazione(${pren.id})">Annulla</button></td></tr>`;            
+            i++;
+            
+        });   
+        tabellaHTML+=`</tbody></table>`; 
+        }     
+        const tabellaPren=document.getElementById('tableBookingManager');
+        tabellaPren.innerHTML=tabellaHTML;
+    } catch (error) {
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Ops! Qualcosa è andato storto
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
+    }
+}
+
+async function annullaPrenotazione(prenID) {
+    const alertDashAdmin=document.getElementById('dashboardAdminAlert');
+    const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
+    try {        
+        const response=await fetch(`/api/prenotazioni/delete/${prenID}`, {
+            method: 'DELETE',
+            headers: {'Authorization':`Bearer ${datiUtente.token}`}            
+        });
+        const dati=await response.json();
+        if(response.ok){
+            alertDashAdmin.innerHTML=`<div class="alert alert-success alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.messaggio}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
+            //ricarico la tabella dettaglio dato che ho eliminato una prenotazione
+            visualizzaTuttePrenotazioniDashAdmin();
+        }else{
+            alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${dati.error}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
+        }
+    } catch (error) {
+        alertDashAdmin.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Ops! Qualcosa è andato storto
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
+    }
+}
+
 /*-----------------------------------------------------------------------------*/
 /*      FUNZIONE PER LA GESTIONE DELLA PAGINA ESPERIENZA PER IL VISITATORE     */
 /*------------------------------------------------------------------------------*/
@@ -1021,6 +1101,7 @@ async function generaPaginaDettaglioEsperienza(id) {
                     htmlOrari+=`</tbody></table></div>`;
                 }
                 period=`${range.data_inizio_validita}&${range.data_fine_validita}`;
+                contDay=1;
                 const inizio=new Date(range.data_inizio_validita).toLocaleDateString('it-IT');
                 const fine=new Date(range.data_fine_validita).toLocaleDateString('it-IT');
                 htmlOrari+=`<div class="carousel-item ${classActive} text-center"><h4>Periodo dal ${inizio} al ${fine}</h4>`;
@@ -1309,10 +1390,14 @@ function inizilizzaOrariFlatpickr(){
         maxTime:'14:00',        //imposto l'orario massimo selezionabile per la mattina
         //voglio evitare che l'utente inserisca un valore di minuti 'custom' es 33 minuti ma voglio mantenermi sulla selezione dei 15 minuti
         //quindi quando viene caricato il componente disabilito la modifica da tastiera lasciando la sola possibilità di scorrere i minuti tramite frecce
-        //anche se utilizzo solo la variabile instance flatpickr richiede comunque 3 argomenti in quest'ordine quindi sono cotretto a riempire i primi 2 argomenti anche se non li uso
+        //anche se utilizzo solo la variabile instance flatpickr richiede comunque 3 argomenti in quest'ordine quindi sono costretto a riempire i primi 2 argomenti anche se non li uso
         onReady: (selectedDates, dateStr, instance) => {    
         if (instance.minuteElement) {
             instance.minuteElement.readOnly = true;
+        }
+        //evito che venga inserita come ora di inizio dalle 13 in poi per la mattina così non si creano problemi nei controlli per distinguere se l'orario e della mattina o del pomeriggio
+        if (instance.input.name.includes('start')) {
+            instance.set('maxTime', '12:45');
         }
         }
     });

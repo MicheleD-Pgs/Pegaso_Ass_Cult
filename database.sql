@@ -29,21 +29,9 @@ CREATE TABLE esperienze(
     descrizione TEXT NOT NULL,
     immagine_luogo VARCHAR(255) NOT NULL,
     indirizzo VARCHAR(255) NOT NULL DEFAULT '',
-    telefono VARCHAR(30) NOT NULL DEFAULT '';    
+    telefono VARCHAR(30) NOT NULL DEFAULT '',    
     data_creazione TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
--- Tabella per la crezione del catalogo
-CREATE TABLE elementi_catalogo(
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    esperienze_id INT NOT NULL,
-    titolo VARCHAR(150) NOT NULL,
-    descrizione TEXT NOT NULL,
-    url_immagine VARCHAR(255) NOT NULL,
-    data_creazione TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (esperienze_id) REFERENCES esperienze(id) ON DELETE CASCADE
-);
-
 
 -- Tabella per la raccolta e gestione delle prenotazioni
 CREATE TABLE prenotazioni(

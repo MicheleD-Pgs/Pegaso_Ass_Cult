@@ -227,3 +227,7 @@ vado ad agire solo sui colori di sfondo dei vari elementi*/
     letter-spacing: 0.07em;
     font-size: x-large;
 }
+/*css che uso per nascondere il pulsante standard di iubenda per l'informativa privacy (che ho nel footer)*/
+.iub__us-widget{
+    display: none !important;
+}
