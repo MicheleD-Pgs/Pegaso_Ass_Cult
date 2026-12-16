@@ -68,11 +68,11 @@ async function caricaEsperienze() {
                 `<div class="col-md-6 col-lg-4">
             <div class="card shadow bg-body-tertiary rounded" style="width: 18rem;">
                 <div class="card-exibition-image" style="background-image: linear-gradient(to top, rgba(0,0,0,0.85), transparent), url('images/${esp.immagine_luogo}');">
-                    <h3>${esp.luogo}</h3>                                   
+                    <h3>${escapeHtml(esp.luogo)}</h3>                                   
                 </div>            
                 <div class="card-body">  
-                    <h5>${esp.titolo}</h5>               
-                    <p class="card-text home-card-description">${esp.descrizione}</p>                    
+                    <h5>${escapeHtml(esp.titolo)}</h5>               
+                    <p class="card-text home-card-description">${escapeHtml(esp.descrizione)}</p>                    
                     <div class="text-center">
                         <button type="button" class="btn btn-dark" onclick="generaPaginaDettaglioEsperienza(${esp.id})">Scopri e prenota</button>
                     </div>
@@ -295,7 +295,7 @@ async function aggiornaBarraNavigazione() {
         }
         let codiceMenu= `
             <li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
-                            aria-expanded="false">Ciao, ${datiUtente.nome}</a>
+                            aria-expanded="false">Ciao, ${escapeHtml(datiUtente.nome)}</a>
                             <ul class="dropdown-menu">
                             <li><a class="dropdown-item" href="#" onclick="caricaPagina('userDashboard')">Dashboard</a></li>`;
         //se l'utente è anche un admin dò la possibilità di accedere alla dashboard di gestione del museo
@@ -440,15 +440,14 @@ async function mostraPrenotazioniUtente() {
             <td>${data}</td>
             <td>${ora}</td>
             <td>${pren.numero_biglietti}</td>
-            <td>${pren.titolo}</td>
-            <td>${pren.luogo}</td>`;
+            <td>${escapeHtml(pren.titolo)}</td>
+            <td>${escapeHtml(pren.luogo)}</td>`;
             if(pren.voto){
                 listPrenotazioniHTML+=`<td><wa-rating label="Rating" disabled value="${pren.voto}"></wa-rating></td></tr>`;
             }else{
-                //dato che il titolo dell'esperienza potrebbe contenere degli apostrofi che andrebbero poi a creare problemi con l'istruzione successiva, nel caso '${title}' (ci sono 2 apici intorno alla variabile)
-                //aggiungo un carattere di escape davanti ad eventuali apostrofi, proteggendomi in questo modo da aventuali errori 
-                let title=pren.titolo.replace(/'/g, "\\'");
-                listPrenotazioniHTML+=`<td><button onclick="mostraFormValutazione(${pren.id_esperienza}, '${title}')">Valuta</button></td></tr>`;
+                //dato che il titolo dell'esperienza potrebbe contenere degli apostrofi che andrebbero poi a creare problemi con l'istruzione successiva, 
+                //passo il titolo con un attributo data- e al momento del click lo leggo                
+                listPrenotazioniHTML+=`<td><button data-titolo="${escapeHtml(pren.titolo)}" onclick="mostraFormValutazione(${pren.id_esperienza}, this.dataset.titolo)">Valuta</button></td></tr>`;
             }
             i++;
         });   
@@ -508,7 +507,7 @@ function mostraFormValutazione(idEsperienza, titolo){
     form.reset();
     document.getElementById('rating').value = 0;
     document.getElementById("idExperience").value=idEsperienza;
-    titoloForm.innerHTML=titolo;
+    titoloForm.textContent=titolo;
     formDiv.classList.remove('d-none');    
 }
 
@@ -1001,15 +1000,14 @@ async function visualizzaTuttePrenotazioniDashAdmin() {
             let i=1;
             prenotazioni.forEach(pren=>{
             const data=new Date(pren.data_visita).toLocaleDateString('it-IT');
-            const ora=pren.ora_visita.slice(0, 5);
-            let title=pren.titolo.replace(/'/g, "\\'");
+            const ora=pren.ora_visita.slice(0, 5);            
             tabellaHTML+=`<tr><th scope="row">${i}</th>
             <td>${data}</td>
             <td>${ora}</td>
             <td>${pren.numero_biglietti}</td>
-            <td>${title}</td>
-            <td>${pren.nome}</td>
-            <td><button onclick="annullaPrenotazione(${pren.id})">Annulla</button></td></tr>`;            
+            <td>${escapeHtml(pren.titolo)}</td>
+            <td>${escapeHtml(pren.nome)}</td>
+            <td><button onclick="annullaPrenotazione(${escapeHtml(pren.id)})">Annulla</button></td></tr>`;            
             i++;
             
         });   
@@ -1070,8 +1068,8 @@ async function generaPaginaDettaglioEsperienza(id) {
     const exp=await resExp.json();
     const hour=await resHour.json();
     //inizio con la creazione della pagina partendo dalle info dell'esperienza
-    let htmlDescrizioneExp=`<div class="col-md-12"><img src="images/${exp.immagine_luogo}" class="img-fluid rounded w-50 mt-4" alt="${exp.titolo}"></div>
-    <div class="col-md-12 mt-4"><h2>${exp.titolo}</h2><p class="mt-3 w-75 text-center mx-auto">${exp.descrizione}</p></div>`;
+    let htmlDescrizioneExp=`<div class="col-md-12"><img src="images/${exp.immagine_luogo}" class="img-fluid rounded w-50 mt-4" alt="${escapeHtml(exp.titolo)}"></div>
+    <div class="col-md-12 mt-4"><h2>${escapeHtml(exp.titolo)}</h2><p class="mt-3 w-75 text-center mx-auto">${escapeHtml(exp.descrizione)}</p></div>`;
     const experienceDescription=document.getElementById('experienceDescription');
     document.getElementById('experienceParallax').style.backgroundImage=`url('images/${exp.immagine_luogo}')`;
     experienceDescription.innerHTML=htmlDescrizioneExp;
@@ -1162,8 +1160,8 @@ async function generaPaginaDettaglioEsperienza(id) {
                 htmlCat+=`<div class="carousel-item ${active}"><div class="catalogue-slide-wrapper">
                 <div class="catalogue-slide-bg" style="background-image: url('images/${item.immagine}');"></div>
                 <div class="catalogue-slide-content text-center">
-                <img src="images/${item.immagine}" class="d-block w-50 mx-auto" alt="${item.titolo}">
-                <h3>${item.titolo}</h3><p>${item.descrizione}</p></div></div></div>`;//utilizzo l'immagine del catalogo come sfondo del div sfocandola con il css
+                <img src="images/${item.immagine}" class="d-block w-50 mx-auto" alt="${escapeHtml(item.titolo)}">
+                <h3>${escapeHtml(item.titolo)}</h3><p>${escapeHtml(item.descrizione)}</p></div></div></div>`;//utilizzo l'immagine del catalogo come sfondo del div sfocandola con il css
             });
             const catCarousel=document.getElementById('catalogeCarouselItems');
             catCarousel.innerHTML=htmlCat;
@@ -1178,10 +1176,10 @@ async function generaPaginaDettaglioEsperienza(id) {
     let htmlContact=`<div class='mb-3'>
     <strong>Dove siamo: </strong><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(exp.indirizzo)}" 
               target="_blank" rel="noopener noreferrer" class="link-dark">
-              ${exp.indirizzo}
+              ${escapeHtml(exp.indirizzo)}
            </a></div>
-           <div class='mb-3'><strong>Contatto: </strong><a href="tel:${exp.telefono.replace(/\s+/g, '')}" class="link-dark">
-              ${exp.telefono}
+           <div class='mb-3'><strong>Contatto: </strong><a href="tel:${escapeHtml(exp.telefono.replace(/\s+/g, ''))}" class="link-dark">
+              ${escapeHtml(exp.telefono)}
            </a></div>`; //evito che nel link cliccabile del telefono finiscano spazi indesiderati con il replace, sfrutto un espressione regolare in cui:
            //->\s tolgo tutti gli spazi
            //->+ toglie eventuali spazi doppi otripli perchè indica tutti i caratteri consecutivi
@@ -1196,9 +1194,9 @@ async function generaPaginaDettaglioEsperienza(id) {
             feedback.forEach(f=>{
                 feedbackHTML+=`<div class="card flex-shrink-0" style="width: 18rem;">
                 <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-body-secondary text-center">${f.nome}</h6>  
+                <h6 class="card-subtitle mb-2 text-body-secondary text-center">${escapeHtml(f.nome)}</h6>  
                     <div class="mt-3"><wa-rating label="Rating" readonly value="${f.voto}" size="xl"></wa-rating></div>      
-                    <p class="card-text mt-3 fw-light fst-italic">${f.commento}</p>    
+                    <p class="card-text mt-3 fw-light fst-italic">${escapeHtml(f.commento)}</p>    
                 </div>
                 </div>`;
             });
@@ -1427,6 +1425,15 @@ function inizilizzaOrariFlatpickr(){
             }
         })
     })
+}
+//utlizzo questa funzione per gestire l'inserimento dei caratteri speciali, in modo tale che il testo inserito dagli utenti venga interpretato come testo e non codice
+function escapeHtml(testo) {
+    return String(testo)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 
