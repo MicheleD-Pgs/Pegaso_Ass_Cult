@@ -60,7 +60,7 @@ function verificaToken(req, res, next) {
         req.utente = jwt.verify(token, JWT_SECRET);
         next();
     } catch (error) {
-        return res.status(403).json({ error: 'Sessione scaduta o toke non valido' });
+        return res.status(403).json({ error: 'Sessione scaduta o token non valido' });
     }
 }
 
@@ -76,8 +76,12 @@ function verificaAdmin(req, res, next) {
 
 // Controller per le esperienze/eventi
 class EsperienzeController {
+    //costruttore
+    constructor(db){
+        this.db=db;
+    }
     //metodo per la crezione di una nuova esperienza
-    static async creaNuovaEsperienza(req, res) {
+    async creaNuovaEsperienza(req, res) {
         try {
             //faccio un primo controllo per vedere se l'immagine è stata caricata
             if (!req.file) {
@@ -95,7 +99,7 @@ class EsperienzeController {
             }
             //se tutto è ok procedo al caricamento dei dati in db
             //per prima cosa inserisco il luogo
-            const [result]=await db.query(
+            const [result]=await this.db.query(
                 `INSERT INTO esperienze (luogo,titolo,descrizione,immagine_luogo,indirizzo,telefono)
                 VALUES (?,?,?,?,?,?)`,
                 [luogo, titolo, descrizione, immagine, indirizzo, telefono]
@@ -111,14 +115,14 @@ class EsperienzeController {
                 const pomEnd=req.body[`pom-end-${day}`];  
                 //inserisco la riga in db se sono compilati data inizio/fine di mattina e/o pomeriggio          
                 if(matStart && matEnd){
-                    await db.query(
+                    await this.db.query(
                         `INSERT INTO esperienze_orari (esperienza_id,giorno_settimana,ora_inizio,ora_fine,data_inizio_validita,data_fine_validita)
                         VALUES (?,?,?,?,?,?)`,
                         [idEsperienza, day, matStart, matEnd, data_inizio, data_fine]
                     ); 
                 }
                 if(pomStart && pomEnd){
-                    await db.query(
+                    await this.db.query(
                         `INSERT INTO esperienze_orari (esperienza_id,giorno_settimana,ora_inizio,ora_fine,data_inizio_validita,data_fine_validita)
                         VALUES (?,?,?,?,?,?)`,
                         [idEsperienza, day, pomStart, pomEnd, data_inizio, data_fine]
@@ -133,9 +137,9 @@ class EsperienzeController {
         }
     }
     //semplice metodo per recuperare l'elenco di tutte le esperienze presenti in db
-    static async getEsperienze(req, res) {
+    async getEsperienze(req, res) {
         try {
-            const [rows] = await db.query('SELECT * FROM esperienze ORDER BY id DESC');
+            const [rows] = await this.db.query('SELECT * FROM esperienze ORDER BY id DESC');
             res.json(rows);
         } catch (error) {
             console.error('Errore nel recupero delle esperienze:', error);
@@ -143,10 +147,10 @@ class EsperienzeController {
         }
     }
     //recupera i dati di dettaglio dell'esperienza selezionata dall'operatore
-    static async getEsperienzaById(req, res) {
+    async getEsperienzaById(req, res) {
         try {
             const {id}=req.params;
-            const [rows] = await db.query('SELECT * FROM esperienze WHERE id=?', [id]);
+            const [rows] = await this.db.query('SELECT * FROM esperienze WHERE id=?', [id]);
             if(rows.length===0){
                 return res.status(404).json({ error: 'Esperienza non trovata' });
             }
@@ -157,7 +161,7 @@ class EsperienzeController {
         }
     }
     //aggiorna i dati di dettaglio dell'esperienza nel db con i nuovi dati inseriti dall'operatore
-    static async updateEsperienza(req, res) {
+    async updateEsperienza(req, res) {
         try {
             //recuper l'id e i dati del form
             const {id}=req.params;
@@ -169,11 +173,11 @@ class EsperienzeController {
             //a seconda se l'utente voglia modificare o meno il file di copertina dell'esperienza faccio un diverso UPDATE dell'esperienza
             //con modifica del nome del file se questo viene caricato e senza se non c'è un file caricato
             if(req.file){
-                await db.query(`UPDATE esperienze SET luogo=?, titolo=?, descrizione=?, indirizzo=?, telefono=?, immagine_luogo=? WHERE id=?`,
+                await this.db.query(`UPDATE esperienze SET luogo=?, titolo=?, descrizione=?, indirizzo=?, telefono=?, immagine_luogo=? WHERE id=?`,
                     [luogo, titolo, descrizione, indirizzo,telefono, req.file.filename, id]
                 );
             }else{
-                await db.query(`UPDATE esperienze SET luogo=?, titolo=?, descrizione=?, indirizzo=?, telefono=? WHERE id=?`,
+                await this.db.query(`UPDATE esperienze SET luogo=?, titolo=?, descrizione=?, indirizzo=?, telefono=? WHERE id=?`,
                     [luogo, titolo, descrizione,indirizzo, telefono, id]
                 );
             }            
@@ -184,13 +188,13 @@ class EsperienzeController {
         }
     }  
     //recupera gli orari della esperienza selezionata dall'operatore 
-    static async getOrariEsperienza(req, res){
+    async getOrariEsperienza(req, res){
         try {
             const {id}=req.params;
             //grazie all'id posso andare a selezionare tutti i periodi relativi all'esperienza scelta
             //con il DATE_FORMAT sistemo già la date nel formato compatibile con i campi date della form
             //ordino i risultati in modo tale da averli ordinati già per periodi, giorni e orari
-            const [orari]=await db.query(`SELECT id,esperienza_id, giorno_settimana, ora_inizio,ora_fine, DATE_FORMAT(data_inizio_validita, '%Y-%m-%d') AS data_inizio_validita,DATE_FORMAT(data_fine_validita, '%Y-%m-%d') AS data_fine_validita
+            const [orari]=await this.db.query(`SELECT id,esperienza_id, giorno_settimana, ora_inizio,ora_fine, DATE_FORMAT(data_inizio_validita, '%Y-%m-%d') AS data_inizio_validita,DATE_FORMAT(data_fine_validita, '%Y-%m-%d') AS data_fine_validita
                 FROM esperienze_orari WHERE esperienza_id=? ORDER BY data_inizio_validita ASC,giorno_settimana ASC, ora_inizio ASC`,[id]);
             res.json(orari);
         } catch (error) {
@@ -199,7 +203,7 @@ class EsperienzeController {
         }
     }  
     //metodo utilizzato per il salvataggio dei periodi e degli orari delle esperienze se modificate o aggiunti di nuovi
-    static async salvaOrariEsperienza(req, res){
+    async salvaOrariEsperienza(req, res){
         try {
             const {id}=req.params;
             const {data_inizio,data_fine,vecchia_data_inizio,vecchia_data_fine}=req.body;
@@ -221,7 +225,7 @@ class EsperienzeController {
                 parametri.push(vecchia_data_inizio,vecchia_data_fine);
             }
             //se la query di selezione restituisce risultati allora vuol dire che ci sono dei periodi che si sovrappongono e quindi blocco l'inserimento
-            const [sovrapposizioni]=await db.query(checkSovrapposizione, parametri);
+            const [sovrapposizioni]=await this.db.query(checkSovrapposizione, parametri);
             if(sovrapposizioni.length>0){
                 return res.status(400).json({ error: 'Tutte o alcune date inserite per questo periodo sono già presenti in un altro periodo esistente'});
             }
@@ -229,7 +233,7 @@ class EsperienzeController {
             //nel caso sia una modifica elimino i record esistenti dal database, così ho solo un ciclo sia se devo modificare un periodo e sia se devo inserirlo
             //altrimenti avre dovuto creare un ciclo con una query di update per la modifica ed uno di insert per l'inserimento di un nuovo perido
             if(vecchia_data_fine && vecchia_data_inizio){
-                await db.query(`DELETE FROM esperienze_orari WHERE esperienza_id=? AND data_inizio_validita=? and data_fine_validita=?`,[id, vecchia_data_inizio, vecchia_data_fine]);
+                await this.db.query(`DELETE FROM esperienze_orari WHERE esperienza_id=? AND data_inizio_validita=? and data_fine_validita=?`,[id, vecchia_data_inizio, vecchia_data_fine]);
             }
             //con questo ciclo vado a salvare tutti gli orari inseriti dall'utente per il periodo selezionato o per un nuovo periodo
              for(let day=1;day<8;day++){
@@ -238,14 +242,14 @@ class EsperienzeController {
                 const pomStart=req.body[`edit-pom-start-${day}`];
                 const pomEnd=req.body[`edit-pom-end-${day}`];            
                 if(matStart && matEnd){
-                    await db.query(
+                    await this.db.query(
                         `INSERT INTO esperienze_orari (esperienza_id,giorno_settimana,ora_inizio,ora_fine,data_inizio_validita,data_fine_validita)
                         VALUES (?,?,?,?,?,?)`,
                         [id, day, matStart, matEnd, data_inizio, data_fine]
                     ); 
                 }
                 if(pomStart && pomEnd){
-                    await db.query(
+                    await this.db.query(
                         `INSERT INTO esperienze_orari (esperienza_id,giorno_settimana,ora_inizio,ora_fine,data_inizio_validita,data_fine_validita)
                         VALUES (?,?,?,?,?,?)`,
                         [id, day, pomStart, pomEnd, data_inizio, data_fine]
@@ -260,9 +264,9 @@ class EsperienzeController {
     }
     //metodo utilizzato per caricare i dati nella select dei luoghi nel form dell'inserimento nuova esperienza (id=inserimentoNuovaEsperienzaForm in dashboardAdmin.html)
     //con una semplice query di selezione estraggo tutti i luoghi unici con l'aiuto della clausola DISTINCT
-    static async getLuoghi(req, res){
+    async getLuoghi(req, res){
         try {
-            const [luoghi]=await db.query('SELECT DISTINCT luogo FROM esperienze ORDER BY luogo ASC');
+            const [luoghi]=await this.db.query('SELECT DISTINCT luogo FROM esperienze ORDER BY luogo ASC');
             res.json(luoghi);
         } catch (error) {
             console.error('Errore nel recupero dei luoghi:', error);
@@ -274,8 +278,12 @@ class EsperienzeController {
 
 // Controller Utenti
 class UtentiController {
+    //costruttore
+    constructor(db){
+        this.db=db;
+    }
     //metodo per l'autenticazione
-    static async login(req, res) {
+    async login(req, res) {
         const { email, password } = req.body;
 
         //controllo per verificare che i dati siano inseriti entrambi altrimenti blocco
@@ -284,7 +292,7 @@ class UtentiController {
         }
         //se i dati sono inseriti cerco l'utente nel db
         try {
-            const [users] = await db.query('SELECT * FROM utenti WHERE email = ?', [email]);
+            const [users] = await this.db.query('SELECT * FROM utenti WHERE email = ?', [email]);
 
             //se lo trovo termino l'esecizione altrimenti controllo la correttezza della password
             if (users.length === 0) {
@@ -312,7 +320,7 @@ class UtentiController {
     }
 
     //metodo per la registrazione dell'utente
-    static async registrazione(req, res) {
+    async registrazione(req, res) {
         const { nome, email, password } = req.body;
         if (!nome || !email || !password) {
             return res.status(400).json({ error: 'Compila tutti i campi!' });
@@ -323,8 +331,8 @@ class UtentiController {
         try {
             //genero la versione criptata della password e procedo ad inserire i dati nel db controllando contestualmente che la e-mail non sia già presente nel db
             //se già presente blocco la registrazione dell'utente
-            const hashedPassword = await bcrypt.hash(password, 10); //utilizzo 10 come const factor in quanto è lo standard consigliato dall' OWASP
-            await db.query('INSERT INTO utenti (nome, email, password_hash) VALUES (?,?,?)', [nome, email, hashedPassword]);
+            const hashedPassword = await bcrypt.hash(password, 10); //utilizzo 10 come cost factor in quanto è lo standard consigliato dall' OWASP
+            await this.db.query('INSERT INTO utenti (nome, email, password_hash) VALUES (?,?,?)', [nome, email, hashedPassword]);
             res.status(201).json({ messaggio: 'Utente registrato con successo!' });
         } catch (error) {
             //qui nel catch controllo se l'esecuzione della query ha generato un errore per valore duplicato =>la mail è già in uso su un altro account
@@ -337,7 +345,7 @@ class UtentiController {
     }
 
     //metodo per l'aggiornamento della password
-    static async aggiornaPassword(req, res) {
+    async aggiornaPassword(req, res) {
         const { passwordInUso, nuovaPassword } = req.body;
         const id = req.utente.id;
         //faccio un nuovo controllo sui dati inviati in caso si sia verificato qualche problema nel passaggio dei dati da client a server
@@ -352,7 +360,7 @@ class UtentiController {
         //procedo quindi all'aggiornamento della password utente
         try {
             //recupero l'utente dal db
-            const [user] = await db.query('SELECT password_hash FROM utenti WHERE id=?', [id]);
+            const [user] = await this.db.query('SELECT password_hash FROM utenti WHERE id=?', [id]);
             if (user.length === 0) {
                 return res.status(404).json({ error: 'Utente non trovato' });
             }
@@ -368,7 +376,7 @@ class UtentiController {
             }
             //se tutti i controlli sono andati a buon fine posso aggiornare la password dell'utente
             const nuovaPasswordHash = await bcrypt.hash(nuovaPassword, 10);
-            await db.query('UPDATE utenti SET password_hash=? WHERE id=?', [nuovaPasswordHash, id]);
+            await this.db.query('UPDATE utenti SET password_hash=? WHERE id=?', [nuovaPasswordHash, id]);
             res.json({ messaggio: 'Password aggiornata con successo' });
         } catch (error) {
             console.error('Errore in fase di aggiornamento password:', error);
@@ -376,7 +384,7 @@ class UtentiController {
         }
     }
     // metodo per l'aggiornamento del nome/cognome utente
-    static async aggiornaNome(req, res) {
+    async aggiornaNome(req, res) {
         const { nome } = req.body;
         const id = req.utente.id;
         //faccio un controllo che i dati siano stati compilati
@@ -385,12 +393,12 @@ class UtentiController {
         }
         try {
             //recupero l'utente dal db
-            const [user] = await db.query('SELECT password_hash FROM utenti WHERE id=?', [id]);
+            const [user] = await this.db.query('SELECT password_hash FROM utenti WHERE id=?', [id]);
             if (user.length === 0) {
                 return res.status(404).json({ error: 'Utente non trovato' });
             }
             //aggiorno il nome e cognome utente        
-            await db.query('UPDATE utenti SET nome=? WHERE id=?', [nome, id]);
+            await this.db.query('UPDATE utenti SET nome=? WHERE id=?', [nome, id]);
             res.json({ messaggio: 'Nome e cognome aggiornati con successo' });
         } catch (error) {
             console.error('Errore in fase di aggiornamento nome:', error);
@@ -398,9 +406,9 @@ class UtentiController {
         }
     }
     //metodo utilizzato per recuperare l'elenco degli utenti per la gestione nel backend admin
-    static async recuperaUtenti(req, res) {
+    async recuperaUtenti(req, res) {
         try {
-            const [users] = await db.query('SELECT id,nome,email FROM utenti ORDER BY nome ASC');
+            const [users] = await this.db.query('SELECT id,nome,email FROM utenti ORDER BY nome ASC');
             res.json(users);
         } catch (error) {
             console.error('Errore nel recupero degli utenti:', error);
@@ -409,10 +417,10 @@ class UtentiController {
     }
 
     //metodo utilizzato per recuperare le info riguardati un particolare utente per permettere la gestione del tipo di ruolo da parte di un admin
-    static async recuperaInfoUtenteSelectAdmin(req, res) {
+    async recuperaInfoUtenteSelectAdmin(req, res) {
         const {id} = req.params;
         try {
-            const [user] = await db.query('SELECT id,nome,email,ruolo FROM utenti WHERE id=?', [id]);
+            const [user] = await this.db.query('SELECT id,nome,email,ruolo FROM utenti WHERE id=?', [id]);
             res.json(user[0]);
         } catch (error) {
             console.error('Errore nel recupero del dettaglio utente:', error);
@@ -421,10 +429,10 @@ class UtentiController {
     }
     //metodo utilizzato per il cambio ruolo utente da admin a visitatore e viceversa
     //il metodo riceve in input l'id dell'utente e il nuovo ruolo e lo applica all'utente tramite una query di UPDATE
-    static async aggiornaRuoloUtente(req, res) {
+    async aggiornaRuoloUtente(req, res) {
         const {id, nuovoRuolo} = req.body;
         try {
-            await db.query('UPDATE utenti SET ruolo=? WHERE id=?', [nuovoRuolo, id]);
+            await this.db.query('UPDATE utenti SET ruolo=? WHERE id=?', [nuovoRuolo, id]);
             res.json({ messaggio: `Ruolo utente aggiornato a ${nuovoRuolo}` });
         } catch (error) {
             console.error('Errore aggiornamento ruolo utente:', error);
@@ -435,11 +443,15 @@ class UtentiController {
 
 //Controller catalogo
 class CatalogoController{
+    //costruttore
+    constructor(db){
+        this.db=db;
+    }
     //metodo che mi permete di recuperare tutto il catalogo delle attività/opere relative ad un esperienza
-    static async getItemEsperienza(req, res){
+    async getItemEsperienza(req, res){
         try {
             const {id}=req.params;
-            const [items]=await db.query('SELECT * FROM catalogo WHERE esperienza_id=? ORDER BY id ASC', [id]);
+            const [items]=await this.db.query('SELECT * FROM catalogo WHERE esperienza_id=? ORDER BY id ASC', [id]);
             res.json(items);
         } catch (error) {
             console.error('Errore nel recupero del catalogo:', error);
@@ -447,7 +459,7 @@ class CatalogoController{
         }
     }
     //metodo per l'inserimento in db di un nuovo item al catalogo dell'esperienza
-    static async inserisciItemCatalogo(req,res){
+    async inserisciItemCatalogo(req,res){
         try {
             const {id}=req.params;
             const {titolo,descrizione}=req.body;  
@@ -456,7 +468,7 @@ class CatalogoController{
                 return res.status(400).json({error: 'Tutti i campi sono obbligatori'});
             }
             const immagine=req.file.filename;
-            await db.query(`INSERT INTO catalogo (esperienza_id,titolo,descrizione,immagine) VALUES (?,?,?,?)`,[id,titolo.trim(),descrizione.trim(), immagine]);
+            await this.db.query(`INSERT INTO catalogo (esperienza_id,titolo,descrizione,immagine) VALUES (?,?,?,?)`,[id,titolo.trim(),descrizione.trim(), immagine]);
             res.status(201).json({messaggio:'Elemento aggiunto al catalogo'});
         } catch (error) {
             console.error('Errore inserimento elemento nel catalogo:', error);
@@ -466,8 +478,12 @@ class CatalogoController{
 }
 //controller paer la gestione delle prenotazioni
 class PrenotazioniController{
+    //costruttore
+    constructor(db){
+        this.db=db;
+    }
     //metodo usato per salvare la prenotazione dell'utente nel db
-    static async salvaPrenotazione(req, res) {
+    async salvaPrenotazione(req, res) {
         const idUtente=req.utente.id;
         //controllo tutti i dati ricevuti sono completi prima di inserirli
         const {id_esperienza, data_visita, ora_visita, numero_biglietti}=req.body;
@@ -475,7 +491,7 @@ class PrenotazioniController{
             return res.status(400).json({error:'Dati prenotazione non validi'});
         }
         try {
-            await db.query(`INSERT INTO prenotazioni (id_utente,id_esperienza,data_visita,ora_visita,numero_biglietti) VALUES (?,?,?,?,?)`,[idUtente,id_esperienza,data_visita, ora_visita,numero_biglietti]);
+            await this.db.query(`INSERT INTO prenotazioni (id_utente,id_esperienza,data_visita,ora_visita,numero_biglietti) VALUES (?,?,?,?,?)`,[idUtente,id_esperienza,data_visita, ora_visita,numero_biglietti]);
             res.status(201).json({messaggio:'Prenotazione confermata!'});
         } catch (error) {
             console.error('Errore salvataggio prenotazione:', error);
@@ -483,10 +499,10 @@ class PrenotazioniController{
         }
     }
     //metodo per recuperare tutte le prenotazioni di effettuate da un utente da visualizzare nella sua dashboard
-    static async getPrenotazioniUtente(req, res){
+    async getPrenotazioniUtente(req, res){
         try {
             const id=req.utente.id;
-            const [prenotazioni]=await db.query(`SELECT 
+            const [prenotazioni]=await this.db.query(`SELECT 
                 DATE_FORMAT(prenotazioni.data_visita, '%Y-%m-%d') AS data_visita,
                 ora_visita,numero_biglietti, titolo, luogo, voto, prenotazioni.id_esperienza
                  FROM prenotazioni LEFT JOIN esperienze ON prenotazioni.id_esperienza=esperienze.id 
@@ -499,9 +515,9 @@ class PrenotazioniController{
         }
     }
     //metodo per recuperare tutte le prenotazioni da visualizzare nella dashboard admin
-    static async getPrenotazioniAll(req, res){
+    async getPrenotazioniAll(req, res){
         try {            
-            const [prenotazioni]=await db.query(`SELECT 
+            const [prenotazioni]=await this.db.query(`SELECT 
                 DATE_FORMAT(prenotazioni.data_visita, '%Y-%m-%d') AS data_visita,
                 ora_visita,numero_biglietti, titolo, prenotazioni.id, nome
                  FROM prenotazioni LEFT JOIN esperienze ON prenotazioni.id_esperienza=esperienze.id  
@@ -514,10 +530,10 @@ class PrenotazioniController{
         }
     }
     //metodo per eliminare una prenotazione lato admin. Ricevo in input l'id della prenotazione per cancellarla dal db
-    static async deletePrenotazione(req, res){
+    async deletePrenotazione(req, res){
         try {     
             const {id}=req.params;       
-            const [result]=await db.query(`DELETE FROM prenotazioni WHERE id=?`,[id]);
+            const [result]=await this.db.query(`DELETE FROM prenotazioni WHERE id=?`,[id]);
             if(result.affectedRows===0){
                 return res.status(404).json({error:'Prenotazione non trovata'})
             }
@@ -530,8 +546,12 @@ class PrenotazioniController{
 }
 //controller per la gestione dei feedback degli utenti
 class FeedbackController{
+    //costruttore
+    constructor(db){
+        this.db=db;
+    }
     //metodo per il salvataggio del feedback in db
-    static async salvaFeedback(req, res) {
+    async salvaFeedback(req, res) {
         const idUtente=req.utente.id;
         const {id_esperienza,voto,commento}=req.body;
         //controllo che i cmapi siano compilati
@@ -544,7 +564,7 @@ class FeedbackController{
             if(commento){
                 comment=commento;
             }
-            await db.query('INSERT INTO feedback(id_utente,id_esperienza,voto,commento) VALUES (?,?,?,?)',
+            await this.db.query('INSERT INTO feedback(id_utente,id_esperienza,voto,commento) VALUES (?,?,?,?)',
                 [idUtente,id_esperienza,voto,comment]
             );
             res.status(201).json({messaggio:'Grazie per il tuo feedback!'});
@@ -554,10 +574,10 @@ class FeedbackController{
         }
     }
     //metodo per recuperare i feedback lasciati dagli utenti per un esperienza da visualizzare poi nellal pagina di dettaglio esperienza
-    static async getFeedbackEsperienza(req, res) {        
+    async getFeedbackEsperienza(req, res) {        
         try {
             const {id}=req.params;
-            const [feedback]=await db.query(`SELECT voto, commento,nome FROM feedback LEFT JOIN utenti
+            const [feedback]=await this.db.query(`SELECT voto, commento,nome FROM feedback LEFT JOIN utenti
                 ON feedback.id_utente=utenti.id WHERE feedback.id_esperienza=? ORDER BY feedback.data_feedback DESC`, [id]);
             res.json(feedback);
         } catch (error) {
@@ -567,6 +587,13 @@ class FeedbackController{
     }
 }
 
+//cre un istanza per ogni controller
+const esperienzeController=new EsperienzeController(db);
+const utentiController=new UtentiController(db);
+const catalogoController=new CatalogoController(db);
+const prenotazioniController=new PrenotazioniController(db);
+const feedbackController=new FeedbackController(db);
+
 //--- ROUTES
 
 // per la verifica di funzionamento del server
@@ -574,30 +601,30 @@ app.get('/api/status', (req, res) => {
     res.send('Il server è funzionante');
 });
 //rotte pubbliche accessibili da chiunque non hanno bisogno di controllo del token
-app.get('/api/esperienze', EsperienzeController.getEsperienze);
-app.post('/api/login', UtentiController.login);
-app.post('/api/register', UtentiController.registrazione);
-app.get('/api/esperienze/:id', EsperienzeController.getEsperienzaById);
-app.get('/api/esperienze/:id/orari', EsperienzeController.getOrariEsperienza);
-app.get('/api/esperienze/:id/catalogo', CatalogoController.getItemEsperienza);
-app.get('/api/feedback/:id', FeedbackController.getFeedbackEsperienza);
+app.get('/api/esperienze', (req,res)=>esperienzeController.getEsperienze(req,res));
+app.post('/api/login', (req,res)=>utentiController.login(req,res));
+app.post('/api/register', (req,res)=>utentiController.registrazione(req,res));
+app.get('/api/esperienze/:id', (req,res)=>esperienzeController.getEsperienzaById(req,res));
+app.get('/api/esperienze/:id/orari', (req,res)=>esperienzeController.getOrariEsperienza(req,res));
+app.get('/api/esperienze/:id/catalogo', (req,res)=>catalogoController.getItemEsperienza(req,res));
+app.get('/api/feedback/:id', (req,res)=>feedbackController.getFeedbackEsperienza(req,res));
 //rotte protette accessibili solo da un utente che ha fatto il login
-app.put('/api/utenti/updatepassword', verificaToken, UtentiController.aggiornaPassword);
-app.put('/api/utenti/updateName', verificaToken, UtentiController.aggiornaNome);
-app.post('/api/prenotazioni', verificaToken, PrenotazioniController.salvaPrenotazione);
-app.get('/api/prenotazioni/mie', verificaToken, PrenotazioniController.getPrenotazioniUtente);
-app.post('/api/feedback', verificaToken, FeedbackController.salvaFeedback);
+app.put('/api/utenti/updatepassword', verificaToken, (req,res)=>utentiController.aggiornaPassword(req,res));
+app.put('/api/utenti/updateName', verificaToken, (req,res)=>utentiController.aggiornaNome(req,res));
+app.post('/api/prenotazioni', verificaToken, (req,res)=>prenotazioniController.salvaPrenotazione(req,res));
+app.get('/api/prenotazioni/mie', verificaToken, (req,res)=>prenotazioniController.getPrenotazioniUtente(req,res));
+app.post('/api/feedback', verificaToken, (req,res)=>feedbackController.salvaFeedback(req,res));
 //rotte protette accessibili solo da un utente di tipo admin
-app.get('/api/utenti/utentiAdminDash', verificaToken, verificaAdmin, UtentiController.recuperaUtenti);
-app.get('/api/utenti/dettaglio/:id', verificaToken, verificaAdmin, UtentiController.recuperaInfoUtenteSelectAdmin);
-app.put('/api/utenti/updateRole', verificaToken, verificaAdmin, UtentiController.aggiornaRuoloUtente);
-app.post('/api/esperienze', verificaToken, verificaAdmin, upload.single('immagine_luogo'), EsperienzeController.creaNuovaEsperienza);
-app.get('/api/luoghi', verificaToken, verificaAdmin, EsperienzeController.getLuoghi);
-app.get('/api/prenotazioni/tutte', verificaToken, verificaAdmin, PrenotazioniController.getPrenotazioniAll);
-app.delete('/api/prenotazioni/delete/:id', verificaToken, verificaAdmin, PrenotazioniController.deletePrenotazione);
-app.put('/api/esperienze/:id', verificaToken, verificaAdmin, upload.single('immagine_luogo'), EsperienzeController.updateEsperienza);
-app.post('/api/esperienze/:id/orari', verificaToken, verificaAdmin, EsperienzeController.salvaOrariEsperienza);
-app.post('/api/esperienze/:id/catalogo', verificaToken, verificaAdmin, upload.single('immagine_catalogo'), CatalogoController.inserisciItemCatalogo);
+app.get('/api/utenti/utentiAdminDash', verificaToken, verificaAdmin, (req,res)=>utentiController.recuperaUtenti(req,res));
+app.get('/api/utenti/dettaglio/:id', verificaToken, verificaAdmin, (req,res)=>utentiController.recuperaInfoUtenteSelectAdmin(req,res));
+app.put('/api/utenti/updateRole', verificaToken, verificaAdmin, (req,res)=>utentiController.aggiornaRuoloUtente(req,res));
+app.post('/api/esperienze', verificaToken, verificaAdmin, upload.single('immagine_luogo'), (req,res)=>esperienzeController.creaNuovaEsperienza(req,res));
+app.get('/api/luoghi', verificaToken, verificaAdmin, (req,res)=>esperienzeController.getLuoghi(req,res));
+app.get('/api/prenotazioni/tutte', verificaToken, verificaAdmin, (req,res)=>prenotazioniController.getPrenotazioniAll(req,res));
+app.delete('/api/prenotazioni/delete/:id', verificaToken, verificaAdmin, (req,res)=>prenotazioniController.deletePrenotazione(req,res));
+app.put('/api/esperienze/:id', verificaToken, verificaAdmin, upload.single('immagine_luogo'), (req,res)=>esperienzeController.updateEsperienza(req,res));
+app.post('/api/esperienze/:id/orari', verificaToken, verificaAdmin, (req,res)=>esperienzeController.salvaOrariEsperienza(req,res));
+app.post('/api/esperienze/:id/catalogo', verificaToken, verificaAdmin, upload.single('immagine_catalogo'), (req,res)=>catalogoController.inserisciItemCatalogo(req,res));
 
 
 //avvio il server
