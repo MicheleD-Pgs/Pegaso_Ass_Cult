@@ -27,7 +27,7 @@ mysql -u admin_museo -p museo_db -e "SHOW TABLES;"
 ```bash
 npm install
 ```
-    Eventuali avvisi su 'bcrypt' sono normali e non impediscono il funzionamento dell'applicazione.
+   Eventuali avvisi su 'bcrypt' sono normali e non impediscono il funzionamento dell'applicazione.
 9) Avviare il server con il comando: 
 ```bash
 node server.js
