@@ -22,6 +22,7 @@ mysql -u admin_museo -p museo_db -e "SHOW TABLES;"
 ```
    Verrà chiesta la password dell'utente admin che è presente sia nel file .env (DB_PASSWORD) oppure nel file database.sql alla riga 28.
    Se vengono mostrate le 6 tabelle del database nel terminale l'importazione è andata a buon fine.
+
 8) Installare le dipendenze con il comando: 
 ```bash
 npm install
