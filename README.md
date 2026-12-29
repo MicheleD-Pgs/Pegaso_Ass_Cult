@@ -39,3 +39,6 @@ node server.js
 ## Account di prova
 - Account Amministratore: e-mail 'test@test.it', password 'test1test2'
 - Eventuali altri account possono essere creati dalla pagina di registrazione.
+
+## Successivi avvii
+Se si vuole avviare il progetto nuovamente, successivamente al primo avvio, eseguire i comandi al punto 5 e 9 in quest'ordine dopo aver fatto l'accesso al Codespace creato in precedenza.
