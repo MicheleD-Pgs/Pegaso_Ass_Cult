@@ -241,7 +241,7 @@ async function gestisciLogin(event) {
             //dato che l'utente ha effettuato il login carico la sua dashboard
             setTimeout(() => caricaPagina('userDashboard'), 1500);
         } else {
-            alert.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${data.error}</div>`;
+            alert.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">${data.error}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
         }
     } catch (error) {
         alert.innerHTML = `<div class="alert alert-danger alert-dismissible position-fixed top-0 start-50 translate-middle-x mt-3 shadow">Errore di connessione<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
@@ -972,16 +972,18 @@ async function inserisciItemCatalogo(event) {
 /*---------------------------------------------------------------------*/
 /*      FUNZIONI PER LA GESTIONE DELLE PRENOTAZIONI LATO ADMIN         */
 /*---------------------------------------------------------------------*/
-
+//funzione per la visualizzazione di tutte le prenotazioni nella dashboard admin
 async function visualizzaTuttePrenotazioniDashAdmin() {
     const alertDashAdmin=document.getElementById('dashboardAdminAlert');
     const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));
     try {
         let tabellaHTML='';
+        //richiamo la rotta per recuperare i dati
         const response=await fetch('/api/prenotazioni/tutte',{
             headers: {'Authorization': `Bearer ${datiUtente.token}`}
         });
         const prenotazioni=await response.json();
+        //se c'è almeno una prenotazione questa viene visualizzata a schermo all'interno di una tabella altrimenti mostra un semplice messaggio che non ci sono prenotazioni
         if(prenotazioni.length===0){
             tabellaHTML='<p>Non ci sono prenotazioni</p>';
         }else{
@@ -1020,7 +1022,7 @@ async function visualizzaTuttePrenotazioniDashAdmin() {
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>`;
     }
 }
-
+//funzione che permette ad un admin di annullare una prenotazione 
 async function annullaPrenotazione(prenID) {
     const alertDashAdmin=document.getElementById('dashboardAdminAlert');
     const datiUtente=JSON.parse(localStorage.getItem('utenteMuseo'));

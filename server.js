@@ -46,17 +46,20 @@ const db = mysql.createPool({
     queueLimit: 0
 });
 
-//middleware utilizzato per controllare che l'utente che fa la richiesta si un utente loggato e non anonimo
+//middleware utilizzato per controllare che l'utente che fa la richiesta sia un utente loggato e non anonimo
 //questo perchè le API REST sono stateless e non mantengono quindi una memoria delle sessioni
 function verificaToken(req, res, next) {
     //leggo l'intestazione HTTP authorizathion che ha formato "Bearer token" e ne estraggo il token 
     const authHeader = req.headers['authorization'];
+    //controllo authHeader esista e dopo faccio lo split ottenendo il token, 
+    //in questo modo evito di fare lo split su una variabile con valore undefined o stringa vuota
     const token = authHeader && authHeader.split(' ')[1];
     if (!token) {
         return res.status(401).json({ error: 'Accesso negato. Fai nuovamente il login' });
     }
-    //verifico che il token non sia scaduto o se per caso è stato modificato ricalcolando la firma con la chiave segreta del server con jwt.verify
-    try {
+    //verifico che il token non sia scaduto o se per caso è stato modificato ricalcolando 
+    // la firma con la chiave segreta del server con jwt.verify
+    try {        
         req.utente = jwt.verify(token, JWT_SECRET);
         next();
     } catch (error) {
@@ -64,7 +67,7 @@ function verificaToken(req, res, next) {
     }
 }
 
-//middleware utilizzato per controllare, dopo che siamo sicuri che l'utente è sttao validato che questo sia un admin
+//middleware utilizzato per controllare, dopo che siamo sicuri che l'utente è stato validato e che questo sia un admin
 //in questo modo evito che un qualsiasi utente loggato acceda alle aree riservate agli utenti admin
 function verificaAdmin(req, res, next) {
     if (req.utente.ruolo !== 'admin') {
@@ -621,7 +624,8 @@ app.put('/api/utenti/updateRole', verificaToken, verificaAdmin, (req,res)=>utent
 app.post('/api/esperienze', verificaToken, verificaAdmin, upload.single('immagine_luogo'), (req,res)=>esperienzeController.creaNuovaEsperienza(req,res));
 app.get('/api/luoghi', verificaToken, verificaAdmin, (req,res)=>esperienzeController.getLuoghi(req,res));
 app.get('/api/prenotazioni/tutte', verificaToken, verificaAdmin, (req,res)=>prenotazioniController.getPrenotazioniAll(req,res));
-app.delete('/api/prenotazioni/delete/:id', verificaToken, verificaAdmin, (req,res)=>prenotazioniController.deletePrenotazione(req,res));
+app.delete('/api/prenotazioni/delete/:id', verificaToken, verificaAdmin, 
+    (req,res)=>prenotazioniController.deletePrenotazione(req,res));
 app.put('/api/esperienze/:id', verificaToken, verificaAdmin, upload.single('immagine_luogo'), (req,res)=>esperienzeController.updateEsperienza(req,res));
 app.post('/api/esperienze/:id/orari', verificaToken, verificaAdmin, (req,res)=>esperienzeController.salvaOrariEsperienza(req,res));
 app.post('/api/esperienze/:id/catalogo', verificaToken, verificaAdmin, upload.single('immagine_catalogo'), (req,res)=>catalogoController.inserisciItemCatalogo(req,res));
